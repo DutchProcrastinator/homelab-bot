@@ -66,7 +66,9 @@ def describe(name):
 
 
 def claude(prompt, stdin, timeout=120):
-    return run([CLAUDE, "-p", prompt, "--model", MODEL], timeout=timeout, stdin=stdin)
+    # No tools + minimal system prompt: cuts ~20k cached tokens per call to ~600.
+    return run([CLAUDE, "-p", prompt, "--model", MODEL, "--tools", "",
+                "--system-prompt", "Je bent een beknopte assistent."], timeout=timeout, stdin=stdin)
 
 
 def keywords(name):
