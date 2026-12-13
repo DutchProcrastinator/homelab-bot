@@ -5,3 +5,4 @@
 [2026-12-14] Separate bot from pc-bot — only one process may poll a bot, and chat shows which machine a message came from.
 [2026-12-14] Services as plugin scripts in `services/` — new service = new file, read-only output.
 [2026-12-14] Free-text questions go to `claude -p` on stdin as data (not argv) — chat input must not become shell or prompt-rule injection; instructions stay in the fixed prompt.
+[2026-12-14] Router collector lives here (moved from pc-bot) — it runs on the always-on host and its data is a service for the bot.

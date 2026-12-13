@@ -8,7 +8,7 @@ Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmo
 - Natural-language requests such as "geef me een samenvatting van librelinkup-monitor", answered in Dutch via `claude -p` with service output as context.
 - Plugin-style `services/<name>.sh` scripts that print plain-text stats.
 - systemd timer for scheduled alert checks.
-- Router per-device traffic collector (moving over from pc-bot).
+- Router per-device traffic collector (`bin/router-traffic-*`, polls the TP-Link router every 5 min; env in `/etc/homelab-bot/router.env`; needs `python3 -m venv /opt/homelab-bot/venv && /opt/homelab-bot/venv/bin/pip install tplinkrouterc6u` once).
 
 ## Stack
 bash, python3 (stdlib), systemd, curl, Claude Code CLI.

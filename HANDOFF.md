@@ -10,4 +10,4 @@
 
 ## Next Step
 - Confirm `/status` and a free-text question work in Telegram.
-- Then: move the router collector from pc-bot, add the scheduled alert timer (files: `bin/`, `systemd/`).
+- Then: add the scheduled alert timer (files: `bin/`, `systemd/`).
