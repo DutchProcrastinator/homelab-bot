@@ -6,6 +6,7 @@ Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmo
 - Long-polls Telegram (no inbound port), only answers an allowlisted chat ID.
 - Fixed commands (`/status`, `/disk`, ...) answered directly.
 - Natural-language requests such as "geef me een samenvatting van librelinkup-monitor", answered in Dutch via `claude -p` with service output as context.
+- Free text is routed by Claude: it first picks the relevant services from their `# desc:` line, then answers from their output.
 - Plugin-style `services/<name>.sh` scripts that print plain-text stats.
 - `bin/homelab-alerts` + systemd timer (every 5 min): alerts on high disk use, inactive services, failed units and a stalled router collector, only when the state changes.
 - Router per-device traffic collector (`bin/router-traffic-*`, polls the TP-Link router every 5 min; env in `/etc/homelab-bot/router.env`; needs `python3 -m venv /opt/homelab-bot/venv && /opt/homelab-bot/venv/bin/pip install tplinkrouterc6u` once).
