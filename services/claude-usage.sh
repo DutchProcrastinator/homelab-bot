@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # desc: Claude subscription usage limits (5-hour and weekly window utilization, resets, recent peaks) from claude-usage-tracker
 set -euo pipefail
+# keywords: claude gebruik, usage, limiet, claude-usage, tokens
 data="${CLAUDE_USAGE_DATA:-/opt/claude-usage-tracker/data/claude_usage.jsonl}"
 [ -r "$data" ] || { echo "no usage data at $data"; exit 0; }
 echo "tracker dashboard: $(systemctl is-active claude-usage-dashboard.service || true)"

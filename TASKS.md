@@ -11,6 +11,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-14] Typing indicator while answering; keyword fast path (`# keywords:` header in services) skips the routing call.
 - [2026-12-14] Free text is routed by Claude: step 1 picks relevant services from the `# desc:` headers in `services/*.sh`, step 2 answers from their output. Added `services/claude-usage.sh`. Tested on the LXC with glucose, usage and an off-topic question.
 - [2026-12-14] Scheduled alerts: `bin/homelab-alerts` + `homelab-alerts.timer` (every 5 min; disk, service state, failed units, router collector staleness; messages only on change, with recovery notice). Dry-run tested; enabled on the LXC.
 - [2026-12-14] `/status` round-trip confirmed by user in Telegram.
