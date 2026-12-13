@@ -9,6 +9,6 @@
 - Service `homelab-bot` running on the LXC (`@grawlhomelabbot`, env in `/etc/homelab-bot/bot.env`). `/status` confirmed in Telegram; alert timer (5 min) and router collector also running.
 
 ## Next Step
-- New services need a `# desc: ...` line (2nd-3rd line of `services/<name>.sh`): Claude routes questions by it.
+- New services need a `# desc: ...` line plus an optional `# keywords: a, b` line (fast path, no routing call) in the first lines of `services/<name>.sh`.
 - User tests a free-text question (no slash) in Telegram, e.g. 'geef me een samenvatting van librelinkup-monitor'.
 - Then add more service scripts / a daily digest (files: `services/`, `bin/homelab-bot`).
