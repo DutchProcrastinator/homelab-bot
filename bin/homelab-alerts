@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Scheduled checks. Messages the allowlisted chat only when a problem appears or clears.
+
+Env: BOT_TOKEN, CHAT_ID. Optional: ALERT_DISK_PCT (85), ALERT_SERVICES, ALERT_ROUTER_STALE_MIN (20),
+ALERT_STATE (/var/lib/homelab-bot/alerts.json), ALERT_DRY=1 (print instead of send).
+"""
+import json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request
+
+DISK = int(os.environ.get("ALERT_DISK_PCT", "85"))
+SERVICES = os.environ.get("ALERT_SERVICES", "librelinkup-monitor router-traffic-collect homelab-bot").split()
+STALE = int(os.environ.get("ALERT_ROUTER_STALE_MIN", "20"))
+STATE = os.environ.get("ALERT_STATE", "/var/lib/homelab-bot/alerts.json")
+ROUTER_DB = os.environ.get("ROUTER_DB", "/root/.local/share/router-traffic/router-traffic.db")
+
+
+def problems():
+    p = {}
+    u = shutil.disk_usage("/")
+    pct = u.used * 100 // u.total
+    if pct >= DISK:
+        p["disk"] = f"Schijf / is {pct}% vol"
+    for s in SERVICES:
+        r = subprocess.run(["systemctl", "is-active", f"{s}.service"], capture_output=True, text=True)
+        if r.stdout.strip() != "active":
+            p[f"svc:{s}"] = f"Service {s} is {r.stdout.strip() or 'onbekend'}"
+    r = subprocess.run(["systemctl", "--failed", "--no-legend", "--plain"], capture_output=True, text=True)
+    for line in r.stdout.splitlines():
+        unit = line.split()[0] if line.split() else ""
+        if unit and unit.removesuffix(".service") not in SERVICES:
+            p[f"failed:{unit}"] = f"Unit {unit} is mislukt"
+    try:
+        c = sqlite3.connect(f"file:{ROUTER_DB}?mode=ro", uri=True)
+        last = c.execute("select max(ts) from samples").fetchone()[0]
+        age = (time.time() - float(last)) / 60 if isinstance(last, (int, float)) else None
+        if age is None and last:
+            age = (time.time() - time.mktime(time.strptime(str(last)[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S"))) / 60
+        if age is not None and age > STALE:
+            p["router-stale"] = f"Router-collector schrijft al {int(age)} min niets weg"
+    except Exception as e:
+        p["router-db"] = f"Router-db niet leesbaar: {e}"
+    return p
+
+
+def send(text):
+    if os.environ.get("ALERT_DRY"):
+        print("WOULD SEND:", text); return
+    api = os.environ.get("TG_API", "https://api.telegram.org") + f"/bot{os.environ['BOT_TOKEN']}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
+    urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+
+
+def main():
+    try:
+        old = json.load(open(STATE))
+    except (OSError, ValueError):
+        old = {}
+    new = problems()
+    msgs = [f"⚠️ {m}" for k, m in new.items() if k not in old]
+    msgs += [f"✅ Opgelost: {m}" for k, m in old.items() if k not in new]
+    if msgs:
+        send("\n".join(msgs))
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    json.dump(new, open(STATE, "w"))
+
+
+if __name__ == "__main__":
+    main()
