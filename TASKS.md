@@ -5,12 +5,14 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 
 ## Immediate Next Steps
 1. User tests `/status` and a free-text question in Telegram (`@your_homelab_bot`).
-3. Add scheduled alert timer (service down, disk full, collector stalled) that messages via the bot token.
+3. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), daily digest message, alert on LibreLink glucose data gaps.
 
 ## Active Bugs / Blockers
 - None.
 
 ## Recently Completed
+- [2026-12-14] Scheduled alerts: `bin/homelab-alerts` + `homelab-alerts.timer` (every 5 min; disk, service state, failed units, router collector staleness; messages only on change, with recovery notice). Dry-run tested; enabled on the LXC.
+- [2026-12-14] `/status` round-trip confirmed by user in Telegram.
 - [2026-12-14] Router collector moved here (`bin/router-traffic-*`, `systemd/router-traffic-collect.service`, `services/router-traffic.sh`), running from /opt/homelab-bot with its own venv; DB kept at /root/.local/share/router-traffic.
 - [2026-12-14] Bot `@your_homelab_bot` configured (`/etc/homelab-bot/bot.env` on the LXC), service `homelab-bot` enabled and running.
 - [2026-12-14] `bin/homelab-bot` listener (allowlist, /status, /services, /<service>, free text via claude -p), `services/librelinkup-monitor.sh`, systemd unit, `bin/deploy`. Tested against a fake Telegram server and on the LXC; deployed to /opt/homelab-bot but NOT started (no token yet).

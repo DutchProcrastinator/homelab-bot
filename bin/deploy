@@ -5,8 +5,9 @@ host="${HOMELAB_HOST:-root@192.168.0.42}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 rsync -a --delete --exclude .git "$here"/bin "$here"/services "$here"/systemd "$host:/opt/homelab-bot/"
 ssh "$host" 'mkdir -p /etc/homelab-bot
-cp /opt/homelab-bot/systemd/*.service /etc/systemd/system/
+cp /opt/homelab-bot/systemd/*.service /opt/homelab-bot/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
+[ -f /etc/homelab-bot/bot.env ] && systemctl enable --now homelab-alerts.timer
 [ -f /etc/homelab-bot/router.env ] && systemctl enable router-traffic-collect.service && systemctl restart router-traffic-collect.service
 if [ -f /etc/homelab-bot/bot.env ]; then systemctl enable homelab-bot.service && systemctl restart homelab-bot.service && systemctl is-active homelab-bot.service
 else echo "no /etc/homelab-bot/bot.env yet: service installed but not started"; fi'
