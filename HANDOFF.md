@@ -14,4 +14,4 @@
 
 ## Next Step
 - Done this session: Idea A (lean claude calls) and Idea B (`services/homelab-bot-usage.sh`), both deployed.
-- Remaining: more keywords (e.g. `downloadt`), more services (uptime-kuma, qbittorrent, commute-notifier), daily digest.
+- Remaining: daily digest; more services if new things get installed on the LXC (uptime-kuma, qbittorrent are not there).
