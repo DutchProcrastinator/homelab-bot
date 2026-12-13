@@ -8,3 +8,4 @@
 [2026-12-14] Router collector lives here (moved from pc-bot) — it runs on the always-on host and its data is a service for the bot.
 [2026-12-14] Alerts message only on state change (with recovery notice), state kept in /var/lib/homelab-bot/alerts.json — avoids spamming every 5 minutes.
 [2026-12-14] Alerts need 2 consecutive failing runs (ALERT_CONFIRM) — deploys restart services and would otherwise trigger false alarms.
+[2026-12-14] Two-step free-text handling (Claude picks services from '# desc:' catalog, validated against real names, then answers) — keeps Claude away from tools/shell and costs two small Haiku calls.
