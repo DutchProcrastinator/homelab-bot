@@ -6,7 +6,8 @@
 
 ## Current State
 - Clean tree on `main`, public repo `DutchProcrastinator/homelab-bot`.
-- No code yet. Needs a new BotFather token + chat ID from the user.
+- Code written and deployed to `/opt/homelab-bot` on the LXC, service installed but not started: needs `/etc/homelab-bot/bot.env` (BOT_TOKEN, CHAT_ID).
 
 ## Next Step
-- Inspect `librelinkup-monitor` on the LXC and write `services/librelinkup-monitor.sh`; then `bin/homelab-bot` (files: `services/librelinkup-monitor.sh`, `bin/homelab-bot`, `systemd/homelab-bot.service`).
+- User creates a bot with BotFather and gets their chat ID; create `/etc/homelab-bot/bot.env` (chmod 600) on the LXC, run `bin/deploy`, test `/status` and a free-text question.
+- Then: move the router collector from pc-bot, add the scheduled alert timer (files: `bin/`, `systemd/`).

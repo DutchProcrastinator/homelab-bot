@@ -1,0 +1,18 @@
+[Unit]
+Description=homelab-bot Telegram listener
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=HOME=/root
+Environment=PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/homelab-bot/bot.env
+ExecStart=/opt/homelab-bot/bin/homelab-bot
+Restart=always
+RestartSec=5
+# hardening: the bot only reads
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

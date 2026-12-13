@@ -13,9 +13,10 @@ Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmo
 ## Stack
 bash, python3 (stdlib), systemd, curl, Claude Code CLI.
 
-## Setup (planned)
+## Setup
 1. Create a bot with BotFather; put `BOT_TOKEN` and `CHAT_ID` in `/etc/homelab-bot/bot.env` (chmod 600).
-2. Install `bin/homelab-bot` and `systemd/homelab-bot.service` on the host, then `systemctl enable --now homelab-bot`.
+2. Run `bin/deploy` (rsyncs to `/opt/homelab-bot` on the LXC, installs the unit, starts it once `bot.env` exists).
+3. Services go in `services/<name>.sh`; they must be read-only and print plain text.
 
 ## Project docs
 `AGENTS.md` (rules), `TASKS.md`, `DECISIONS.md`, `HANDOFF.md`.
