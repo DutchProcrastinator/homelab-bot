@@ -1,0 +1,6 @@
+# DECISIONS.md — Architecture Decision Log
+
+[2026-12-14] Run on the LXC (root@192.168.0.42), not the Proxmox host — keeps token and Claude access off the hypervisor; the LXC already has `claude` and the services.
+[2026-12-14] Long-poll `getUpdates` instead of webhooks — no inbound port needed on the home network.
+[2026-12-14] Separate bot from pc-bot — only one process may poll a bot, and chat shows which machine a message came from.
+[2026-12-14] Services as plugin scripts in `services/` — new service = new file, read-only output.

@@ -1,0 +1,32 @@
+# AGENTS.md — homelab-bot
+
+Always-on Telegram bot for the homelab. Runs on the Proxmox LXC (`root@192.168.0.42`, "small scripts host") and works while the main PC is off. Stack: bash, python3 (stdlib), systemd, curl, `claude -p`. License: GPL-3.0-or-later.
+
+## Cold start
+- Read `HANDOFF.md`, `TASKS.md`, `DECISIONS.md` before exploring or editing.
+- Sibling project: `~/Documents/Projects/pc-bot` (local PC stats; reuse its `tg-notify` ideas, don't depend on it).
+
+## State sync
+- Verify first: `bash -n bin/* services/*.sh; python3 -m py_compile bin/*.py`.
+- Keep `TASKS.md`, `DECISIONS.md`, `README.md`, `HANDOFF.md` current.
+- Keep this file under 60 lines.
+
+## Architecture
+- `bin/homelab-bot`: long-poll listener (`getUpdates`), answers only the allowlisted chat ID.
+- Fixed commands (`/status`, `/disk`, ...) answer directly; free text goes to `claude -p` (Dutch) with service output as context.
+- `services/<name>.sh`: one script per service, prints plain-text stats to stdout. Adding a service = adding a file.
+- `systemd/`: bot service plus a timer for scheduled alert checks.
+
+## Coding standards
+- Bash with `set -euo pipefail`; quote variables. Python stdlib only.
+- Secrets only in `/etc/homelab-bot/bot.env` on the LXC (chmod 600, gitignored locally). Never print or commit the token or chat ID.
+- Separate bot token from pc-bot's (only one poller per bot).
+- Never run service scripts that modify state from chat input; services are read-only.
+- Sanitize anything from chat before it reaches a shell; pass it to `claude -p` as data on stdin.
+
+## Deployment
+- Deploy over SSH to `root@192.168.0.42`; look before changing or deleting anything there.
+- After changing a unit: `systemctl daemon-reload` on the LXC.
+
+## Git
+- Small atomic commits after verified changes; push to `origin main` without asking.
