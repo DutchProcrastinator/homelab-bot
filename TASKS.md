@@ -16,6 +16,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - [2026-12-14] Scheduled alerts: `bin/homelab-alerts` + `homelab-alerts.timer` (every 5 min; disk, service state, failed units, router collector staleness; messages only on change, with recovery notice). Dry-run tested; enabled on the LXC.
 - [2026-12-14] `/status` round-trip confirmed by user in Telegram.
 - [2026-12-14] Router collector moved here (`bin/router-traffic-*`, `systemd/router-traffic-collect.service`, `services/router-traffic.sh`), running from /opt/homelab-bot with its own venv; DB kept at /root/.local/share/router-traffic.
+- [2026-12-14] Claude calls now use `--tools "" --system-prompt` (≈20k → ≈600 tokens/call, ~3 s answers). Added `services/homelab-bot-usage.sh` (bot token usage from session logs).
 - [2026-12-14] Bot `@grawlhomelabbot` configured (`/etc/homelab-bot/bot.env` on the LXC), service `homelab-bot` enabled and running.
 - [2026-12-14] `bin/homelab-bot` listener (allowlist, /status, /services, /<service>, free text via claude -p), `services/librelinkup-monitor.sh`, systemd unit, `bin/deploy`. Tested against a fake Telegram server and on the LXC; deployed to /opt/homelab-bot but NOT started (no token yet).
 - [2026-12-14] Initialized project scaffold and repository.

@@ -13,6 +13,5 @@
 - Bot token was shared in chat; consider `/revoke` in BotFather and update `bot.env`.
 
 ## Next Step
-- Idea A (speed/cost): each `claude -p` call carries ~20k cached tokens. Test tools disabled + short system prompt on the LXC, then update `claude()` in `bin/homelab-bot`.
-- Idea B: add `services/homelab-bot-usage.sh` summing token counts from `/root/.claude/projects/-opt-homelab-bot/*.jsonl` on the LXC (the usage tracker can't isolate the bot).
-- Also: more keywords (e.g. `downloadt`), more services (uptime-kuma, qbittorrent, commute-notifier), daily digest.
+- Done this session: Idea A (lean claude calls) and Idea B (`services/homelab-bot-usage.sh`), both deployed.
+- Remaining: more keywords (e.g. `downloadt`), more services (uptime-kuma, qbittorrent, commute-notifier), daily digest.
