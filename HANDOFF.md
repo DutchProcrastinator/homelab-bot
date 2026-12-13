@@ -6,8 +6,8 @@
 
 ## Current State
 - Clean tree on `main`, public repo `DutchProcrastinator/homelab-bot`.
-- Code written and deployed to `/opt/homelab-bot` on the LXC, service installed but not started: needs `/etc/homelab-bot/bot.env` (BOT_TOKEN, CHAT_ID).
+- Service `homelab-bot` running on the LXC (`@grawlhomelabbot`, env in `/etc/homelab-bot/bot.env`). Real Telegram round-trip not yet confirmed by user.
 
 ## Next Step
-- User creates a bot with BotFather and gets their chat ID; create `/etc/homelab-bot/bot.env` (chmod 600) on the LXC, run `bin/deploy`, test `/status` and a free-text question.
+- Confirm `/status` and a free-text question work in Telegram.
 - Then: move the router collector from pc-bot, add the scheduled alert timer (files: `bin/`, `systemd/`).
