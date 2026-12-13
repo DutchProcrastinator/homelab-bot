@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # desc: Token usage and call count of this bot's own Claude calls (today, last 7 days, all time), summed from session logs
-# keywords: bot gebruik, bot tokens, bot kosten, homelab-bot
+# keywords: bot gebruik, bot tokens, bot kosten, homelab-bot, tokens, tokenverbruik
 set -euo pipefail
 dir="${HOMELAB_BOT_SESSIONS:-/root/.claude/projects/-opt-homelab-bot}"
 ls "$dir"/*.jsonl >/dev/null 2>&1 || { echo "no session logs in $dir"; exit 0; }
