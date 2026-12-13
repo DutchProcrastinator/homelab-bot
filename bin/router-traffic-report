@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Per-device traffic per day from router-traffic.db. Usage: router-traffic-report [db] [days=3] [top=10]
+
+A counter that goes down is treated as a reset (the new value counts as fresh traffic).
+"""
+import os, sqlite3, sys, time
+from collections import defaultdict
+from datetime import datetime, timedelta
+
+path = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.local/share/router-traffic/router-traffic.db")
+days = int(sys.argv[2]) if len(sys.argv) > 2 else 3
+top = int(sys.argv[3]) if len(sys.argv) > 3 else 10
+
+def fmt(n):
+    for u in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if n < 1024 or u == "TiB":
+            return f"{n} B" if u == "B" else f"{n:.1f} {u}"
+        n /= 1024
+
+db = sqlite3.connect(path)
+since = int((datetime.now() - timedelta(days=days)).timestamp())
+per_day = defaultdict(lambda: defaultdict(int))
+names, resets, prev = {}, defaultdict(int), {}
+for ts, mac, host, usage in db.execute("SELECT ts, mac, hostname, traffic_usage FROM samples WHERE ts >= ? AND traffic_usage IS NOT NULL ORDER BY ts", (since,)):
+    names[mac] = host or mac
+    if mac in prev:
+        delta = usage - prev[mac]
+        if delta < 0:
+            resets[mac] += 1
+            delta = usage
+        per_day[datetime.fromtimestamp(ts).date().isoformat()][mac] += delta
+    prev[mac] = usage
+span = db.execute("SELECT COUNT(*), MIN(ts), MAX(ts), COUNT(DISTINCT ts) FROM samples WHERE ts >= ?", (since,)).fetchone()
+print(f"samples: {span[0]} rows, {span[3]} polls, {datetime.fromtimestamp(span[1]):%F %T} .. {datetime.fromtimestamp(span[2]):%F %T}" if span[0] else "no data")
+for day in sorted(per_day):
+    print(f"\n{day} (top {top} devices, router counter):")
+    for mac, n in sorted(per_day[day].items(), key=lambda x: -x[1])[:top]:
+        print(f"  {names[mac]}: {fmt(n)}")
+if resets:
+    print("\ncounter resets:", ", ".join(f"{names[m]} x{c}" for m, c in resets.items()))
