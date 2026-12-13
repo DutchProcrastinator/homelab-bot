@@ -14,4 +14,5 @@
 
 ## Next Step
 - Done this session: Idea A (lean claude calls) and Idea B (`services/homelab-bot-usage.sh`), both deployed.
+- Conversation memory: last 3 Q/A pairs (+ picked services) kept in RAM, dropped after 5 min idle (matches the cache TTL). Lost on restart.
 - Remaining: daily digest; more services if new things get installed on the LXC (uptime-kuma, qbittorrent are not there).
