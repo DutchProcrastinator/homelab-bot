@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read-only per-device router traffic report (collector data collected on this host).
 # desc: Per-device network traffic on the home router today (top devices), from the router collector
-# keywords: router, verkeer, bandbreedte, apparaten, traffic
+# keywords: router, verkeer, bandbreedte, apparaten, traffic, download, downloadt, upload, internetverbruik, data verbruik
 set -euo pipefail
 db="${ROUTER_DB:-/root/.local/share/router-traffic/router-traffic.db}"
 [ -r "$db" ] || { echo "no router db at $db"; exit 0; }
