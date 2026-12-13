@@ -10,6 +10,7 @@ DISK = int(os.environ.get("ALERT_DISK_PCT", "85"))
 SERVICES = os.environ.get("ALERT_SERVICES", "librelinkup-monitor router-traffic-collect homelab-bot").split()
 STALE = int(os.environ.get("ALERT_ROUTER_STALE_MIN", "20"))
 STATE = os.environ.get("ALERT_STATE", "/var/lib/homelab-bot/alerts.json")
+CONFIRM = int(os.environ.get("ALERT_CONFIRM", "2"))
 ROUTER_DB = os.environ.get("ROUTER_DB", "/root/.local/share/router-traffic/router-traffic.db")
 
 
@@ -54,9 +55,11 @@ def main():
         old = json.load(open(STATE))
     except (OSError, ValueError):
         old = {}
-    new = problems()
-    msgs = [f"⚠️ {m}" for k, m in new.items() if k not in old]
-    msgs += [f"✅ Opgelost: {m}" for k, m in old.items() if k not in new]
+    cur = problems()
+    # a problem must persist for CONFIRM consecutive runs before alerting (ignores deploy/restart blips)
+    new = {k: {"msg": m, "n": old.get(k, {}).get("n", 0) + 1} for k, m in cur.items()}
+    msgs = [f"⚠️ {v['msg']}" for k, v in new.items() if v["n"] == CONFIRM]
+    msgs += [f"✅ Opgelost: {v['msg']}" for k, v in old.items() if k not in new and v.get("n", 0) >= CONFIRM]
     if msgs:
         send("\n".join(msgs))
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
