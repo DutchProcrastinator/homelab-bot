@@ -25,7 +25,7 @@ Always-on Telegram bot for the homelab. Runs on the Proxmox LXC (`root@192.168.0
 - Bash with `set -euo pipefail`; quote variables. Python stdlib only.
 - Secrets only in `/etc/homelab-bot/bot.env` on the LXC (chmod 600, gitignored locally). Never print or commit the token or chat ID.
 - Separate bot token from pc-bot's (only one poller per bot).
-- Never run service scripts that modify state from chat input; services are read-only.
+- Services (`services/*.sh`) are read-only and never take chat input. Exception by the user's decision: the fixed library commands (`/verleng`, `/reserveer`, `/annuleer`, ... via `bib_run`) may change state; whitelisted subcommands, argv only, never reached via free text/LLM.
 - Sanitize anything from chat before it reaches a shell; pass it to `claude -p` as data on stdin.
 
 ## Deployment

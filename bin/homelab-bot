@@ -221,6 +221,27 @@ def remove_calendar(text):
     return f"Agenda '{parts[1].strip()}' verwijderd."
 
 
+# Library CLI (bibliotheekmb-reserveringen) passthrough. Fixed commands only, never reached via free text/LLM.
+# Args go to argv (no shell); only whitelisted subcommands; output/notify flags are refused.
+BIB_CMDS = {"verleng", "zoek", "interesse", "thuis", "reserveer", "annuleer", "pauzeer", "ophaalplek", "boetes", "historie", "verlanglijst", "controle"}
+BIB_BAD = ("--json", "--notify", "--quiet")
+
+
+def bib_run(sub, argline):
+    import shlex
+    try:
+        args = shlex.split(argline.replace("\u201c", '"').replace("\u201d", '"').replace("\u2019", "'").replace("\u2018", "'"))
+    except ValueError:
+        return "Haakjes/aanhalingstekens kloppen niet."
+    if sub not in BIB_CMDS:
+        return "Onbekend bibliotheek-commando. Kies uit: " + ", ".join(sorted(BIB_CMDS))
+    if any(a.split("=")[0] in BIB_BAD for a in args):
+        return "Die optie is niet toegestaan via de bot."
+    base = os.environ.get("BIB_DIR", "/opt/bibliotheekmb")
+    env = {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": base + "/browsers", "BIB_CREDENTIALS": "/etc/bibliotheekmb/credentials"}
+    return run([base + "/.venv/bin/python", base + "/bin/bibliotheekmb", sub, *args], timeout=180, env=env) or "(geen uitvoer)"
+
+
 def handle(text):
     cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
     cmd = ALIASES.get(cmd, cmd)
@@ -236,11 +257,17 @@ def handle(text):
         return list_calendars()
     if cmd == "/remove-calendar":
         return remove_calendar(text)
+    if cmd == "/bib" or cmd[1:] in BIB_CMDS:
+        rest = text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else ""
+        if cmd == "/bib":
+            parts = rest.split(None, 1)
+            return bib_run(parts[0] if parts else "", parts[1] if len(parts) > 1 else "")
+        return bib_run(cmd[1:], rest)
     if cmd == "/vraag":
         q = text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else ""
         return (ask_llm(q, order=backend) if q else "Gebruik: /vraag[-codex|-claude|-agy] <vraag>")
     if cmd in ("/start", "/help"):
-        return "Commando's: /vandaag (overzicht), /glucose, /claude, /agy, /pc, /pc-ai (samenvatting), /proxmox, /netwerk, /agenda, /bibliotheek (reserveringen), /add-calendar <ics-url> [naam], /calendars, /remove-calendar <naam>, /diensten (alle services), of /<service> (ruwe output). Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy (bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
+        return "Commando's: /vandaag (overzicht), /glucose, /claude, /agy, /pc, /pc-ai (samenvatting), /proxmox, /netwerk, /agenda, /bibliotheek (reserveringen), /wathebikthuis, /verleng [--dry-run|--all|--days N], /zoek <onderwerp>, /interesse, /verlanglijst, /boetes, /historie, /reserveer, /annuleer, /pauzeer, /ophaalplek, /controle (opties: zie `bibliotheekmb --help`, ook /bib <commando>), /add-calendar <ics-url> [naam], /calendars, /remove-calendar <naam>, /diensten (alle services), of /<service> (ruwe output). Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy (bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
     if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):
         return run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "homelab-digest"), "--print"], timeout=120, env=env)
     if cmd in ("/pc-ai", "/pc_ai", "/pcai"):
