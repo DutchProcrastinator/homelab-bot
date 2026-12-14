@@ -17,12 +17,12 @@ except Exception:
     print("Proxmox API niet bereikbaar"); sys.exit(0)
 guests = [x for x in d if x["type"] in ("lxc", "qemu") and not x.get("template")]
 down = sorted((x for x in guests if x["status"] != "running"), key=lambda x: x["name"])
-print("%d/%d containers/VMs running" % (len(guests) - len(down), len(guests)))
+print("%d/%d containers en VMs draaien" % (len(guests) - len(down), len(guests)))
 for x in down:
-    print("DOWN: %s (%s %s) status=%s" % (x["name"], x["type"], x["vmid"], x["status"]))
+    print("Gestopt: %s (%s %s), status %s" % (x["name"], x["type"], x["vmid"], x["status"]))
 try: kern = json.loads(raw[1])["data"]["current-kernel"]["release"]
 except Exception: kern = "?"
 for n in (x for x in d if x["type"] == "node"):
     u = n["uptime"]
-    print("node %s: %s, cpu %.0f%%, mem %.0f%%, uptime %dd %dh %dm, kernel %s" % (n["node"], n["status"], n["cpu"]*100, n["mem"]*100/n["maxmem"], u//86400, u%86400//3600, u%3600//60, kern))
+    print("Node %s: %s, CPU %.0f%%, geheugen %.0f%%, uptime %dd %dh %dm, kernel %s" % (n["node"], n["status"], n["cpu"]*100, n["mem"]*100/n["maxmem"], u//86400, u%86400//3600, u%3600//60, kern))
 '
