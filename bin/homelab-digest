@@ -125,6 +125,14 @@ def pc_health(name, d, old_smart):
     if st.get("failed_units"): out.append("Mislukte units: " + ", ".join(st["failed_units"]))
     bk = (st.get("storage") or {}).get("backup") or {}
     if bk and (bk.get("result") != "success" or bk.get("age_s", 0) > 36000): out.append(f"Backup: {bk.get('result')}, laatst {bk.get('age_s', 0) // 3600}u geleden")
+    for x in (st.get("storage") or {}).get("rclone_mounts") or []:
+        if x.get("kind") == "smb" and x.get("total") and x["free"] * 100 / x["total"] < 5:
+            out.append(f"Share {os.path.basename(x['mount'])} bijna vol: {human(x['free'])} vrij ({x['free'] * 100 / x['total']:.1f}%)")
+        if not x.get("ok"): out.append(f"Mount {os.path.basename(x['mount'])} niet ok")
+    for k, v in (st.get("cloud") or {}).items():
+        if not isinstance(v, dict): continue
+        if not v.get("ok") or v.get("attention_needed"): out.append(f"Cloud {k}: probleem ({v.get('error') or v.get('state') or 'aandacht nodig'})")
+        elif v.get("total") and v["used"] * 100 / v["total"] >= 90: out.append(f"Cloud {k} is {v['used'] * 100 / v['total']:.0f}% vol ({human(v['free'])} vrij)")
     sl = st.get("slow") or {}
     up = sl.get("updates") or {}
     if up.get("security"): out.append(f"{up['security']} beveiligingsupdates beschikbaar ({up.get('available')} totaal)")
