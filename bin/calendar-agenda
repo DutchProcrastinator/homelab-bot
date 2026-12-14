@@ -241,7 +241,9 @@ def nl_holidays(y):
          e + timedelta(days=1): "Tweede Paasdag", king: "Koningsdag", date(y, 5, 5): "Bevrijdingsdag",
          e + timedelta(days=39): "Hemelvaartsdag", e + timedelta(days=49): "Eerste Pinksterdag",
          e + timedelta(days=50): "Tweede Pinksterdag", date(y, 12, 25): "Eerste Kerstdag",
-         date(y, 12, 26): "Tweede Kerstdag"}
+         date(y, 12, 26): "Tweede Kerstdag", date(y, 12, 5): "Sinterklaasavond"}
+    h[date(y, 5, month_days(y, 5, [], [(2, 6)], 1)[0])] = "Moederdag"
+    h[date(y, 6, month_days(y, 6, [], [(3, 6)], 1)[0])] = "Vaderdag"
     return h
 
 
