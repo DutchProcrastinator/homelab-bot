@@ -15,7 +15,7 @@ Always-on Telegram bot for the homelab. Runs on the Proxmox LXC (`root@192.168.0
 - `bin/homelab-bot`: long-poll listener (`getUpdates`), answers only the allowlisted chat ID.
 - Fixed commands (`/status`, `/disk`, ...) answer directly; free text goes to `claude -p` (Dutch) with service output as context.
 - `services/<name>.sh`: one script per service, prints plain-text stats to stdout. Needs `# desc:` (Claude routes by it) and optional `# keywords: a, b` (skips routing) in the first lines.
-- `claude()` runs `claude -p --tools "" --system-prompt <short>` (~600 tokens/call vs ~20k); each call is a fresh session. Follow-ups work via an in-RAM history (3 exchanges, expires after 5 min idle).
+- `bin/llm.py` `llm()`: tries codex (ChatGPT login), then claude (`claude -p --tools "" --system-prompt <short>`, ~600 tokens vs ~20k), then agy as redundancy; first non-empty answer wins, "" if all fail. `LLM_ORDER` overrides. Routing uses `claude,agy` only. Each call is a fresh session. Follow-ups work via an in-RAM history (3 exchanges, expires after 5 min idle).
 - Keyword clashes between services matter: a keyword hit skips routing, so keep keywords distinct (e.g. `netwerkverkeer` = router, `route`/`file` = commute).
 - `pc/`: runs on the PC, not the LXC (`sync-usage-to-lxc` + user timer copy token stats to the LXC dashboards).
 - `bin/homelab-alerts` + `systemd/homelab-alerts.timer`: alerts on state change only. `bin/deploy` rsyncs to `/opt/homelab-bot` on the LXC.

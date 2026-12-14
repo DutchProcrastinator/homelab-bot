@@ -7,6 +7,8 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 1. User tests free-text questions in Telegram (`@grawlhomelabbot`), e.g. 'hoe is mijn glucose?'.
 3. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
+- [2026-12-14] `bin/llm.py` shared backend (codex, claude, agy) for `/pc-ai`, digest, journal judgment and free-text answers; tightened prompts; fallback chain tested on the LXC by breaking binaries.
+
 ## Active Bugs / Blockers
 - None.
 
