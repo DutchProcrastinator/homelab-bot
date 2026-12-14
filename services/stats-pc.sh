@@ -63,7 +63,15 @@ for fn in files:
         print(f"Sessie {x.get('user')}: {'actief' if x.get('active') else 'inactief'}, {'vergrendeld' if x.get('locked') else 'ontgrendeld'}, idle {'ja' if x.get('idle') else 'nee'} ({dur(x.get('idle_for_s') or 0)})")
     st = s.get("storage") or {}
     bad = [x["mount"] for x in st.get("rclone_mounts") or [] if not x.get("ok")]
-    print(f"rclone mounts: {len(st.get('rclone_mounts') or [])}, niet ok: {', '.join(bad) or 'geen'}")
+    print(f"Mounts: {len(st.get('rclone_mounts') or [])}, niet ok: {', '.join(bad) or 'geen'}")
+    for x in st.get("rclone_mounts") or []:
+        if x.get("kind") == "smb" and x.get("total"): print(f"• {os.path.basename(x['mount'])} (SMB): {hb(x['used'])} / {hb(x['total'])} ({x['used'] * 100 / x['total']:.0f}%), vrij {hb(x['free'])}")
+    cl = s.get("cloud") or {}
+    for k, label in (("gdrive", "Google Drive"), ("proton", "Proton Drive"), ("onedrive", "OneDrive")):
+        v = cl.get(k)
+        if not v: continue
+        q = f"{hb(v['used'])} / {hb(v['total'])} ({v['used'] * 100 / v['total']:.0f}%), vrij {hb(v['free'])}" if v.get("total") else "quota onbekend"
+        print(f"• {label}: {'ok' if v.get('ok') else 'PROBLEEM'}, {q}" + (", aandacht nodig" if v.get("attention_needed") else "") + (f", {v['error']}" if v.get("error") else ""))
     b = st.get("backup") or {}
     if b: print(f"Backup: {b.get('result')}, klaar {dur(b.get('age_s') or 0)} geleden, {'draait nu' if b.get('running') else 'idle'}, volgende {time.strftime('%a %H:%M', time.localtime(b['next_run'])) if b.get('next_run') else 'n/a'}")
     d = s.get("dev") or {}

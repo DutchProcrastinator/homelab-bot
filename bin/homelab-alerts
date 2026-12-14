@@ -58,6 +58,14 @@ def pc_problems():
                 p[f"pc-smart:{dev}"] = f"{h}: SMART {dev} ({s.get('model', '?')}) meldt een probleem"
         if st.get("failed_units"):
             p[f"pc-failed:{h}"] = f"{h}: mislukte units: " + ", ".join(st["failed_units"])
+        for x in (st.get("storage") or {}).get("rclone_mounts") or []:
+            if x.get("kind") == "smb" and x.get("total") and (x["free"] < 50 * 2**30 or x["free"] * 100 / x["total"] < 2):
+                p[f"pc-share:{os.path.basename(x['mount'])}"] = f"Share {os.path.basename(x['mount'])} bijna vol: {x['free'] // 2**30} GiB vrij"
+            if x.get("kind") and not x.get("ok"):
+                p[f"pc-mount:{os.path.basename(x['mount'])}"] = f"{h}: mount {os.path.basename(x['mount'])} werkt niet"
+        for k, v in (st.get("cloud") or {}).items():
+            if isinstance(v, dict) and (v.get("ok") is False or v.get("attention_needed")):
+                p[f"pc-cloud:{k}"] = f"Cloud {k}: probleem ({v.get('error') or v.get('state') or 'aandacht nodig'})"
         bk = (st.get("storage") or {}).get("backup") or {}
         if bk and not bk.get("running") and (bk.get("result") != "success" or bk.get("age_s", 0) > 36000):
             p[f"pc-backup:{h}"] = f"{h}: backup {bk.get('result')}, laatst {bk.get('age_s', 0) // 3600}u geleden"
