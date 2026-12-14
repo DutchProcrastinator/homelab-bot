@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Collect Proxmox network traffic (host + every container/VM) into SQLite, like pc-bot does for vnstat.
+
+Reads the read-only Proxmox API (PVE_API, PVE_TOKEN from bot.env). Takes the 1-minute rate samples of the
+last hour (or the last day when the database is empty/stale) and stores bytes per minute, so reruns never
+double count. Env: PVE_TRAFFIC_DB (/var/lib/homelab-bot/proxmox-traffic.db).
+"""
+import json, os, sqlite3, ssl, sys, time, urllib.request
+
+DB = os.environ.get("PVE_TRAFFIC_DB", "/var/lib/homelab-bot/proxmox-traffic.db")
+CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
+
+
+def api(path):
+    r = urllib.request.Request(os.environ["PVE_API"] + "/api2/json/" + path,
+                               headers={"Authorization": "PVEAPIToken=" + os.environ["PVE_TOKEN"]})
+    return json.load(urllib.request.urlopen(r, timeout=20, context=CTX))["data"]
+
+
+def main():
+    os.makedirs(os.path.dirname(DB), exist_ok=True)
+    db = sqlite3.connect(DB)
+    db.execute("create table if not exists samples(name text, ts integer, rx real, tx real, primary key(name, ts))")
+    res = api("cluster/resources")
+    node = next(x["node"] for x in res if x["type"] == "node")
+    targets = [("host:" + node, "nodes/" + node)]
+    targets += [(x["name"], "nodes/%s/%s/%s" % (node, x["type"], x["vmid"]))
+                for x in res if x["type"] in ("lxc", "qemu") and not x.get("template") and x["status"] == "running"]
+    now, rows, errors = time.time(), 0, 0
+    for name, path in targets:
+        last = db.execute("select max(ts) from samples where name=?", (name,)).fetchone()[0]
+        frame = "hour" if last and now - last < 3000 else "day"
+        try:
+            data = api(path + "/rrddata?timeframe=%s&cf=AVERAGE" % frame)
+        except Exception as e:
+            errors += 1; print("%s: %s" % (name, e), file=sys.stderr); continue
+        batch = [(name, r["time"], r["netin"] * 60, r["netout"] * 60) for r in data
+                 if r.get("netin") is not None and r.get("netout") is not None]
+        db.executemany("insert or ignore into samples values (?,?,?,?)", batch)
+        rows += len(batch)
+    db.execute("delete from samples where ts < ?", (now - 400 * 86400,))
+    db.commit()
+    print("%d targets, %d samples seen, %d errors" % (len(targets), rows, errors))
+    sys.exit(1 if errors == len(targets) else 0)
+
+
+if __name__ == "__main__":
+    main()

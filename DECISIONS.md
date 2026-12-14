@@ -15,3 +15,4 @@
 - Digest content: glucose, Claude/Antigravity weekly usage (only when changed), Proxmox guests down. Not PC stats (PC is not always on, has its own recap) and not commute (own bot). Uptime Kuma, not this bot, alerts on long outages.
 - Dutch command aliases live in `ALIASES` in `bin/homelab-bot` (/vandaag, /stand, /glucose, /claude, /agy, /netwerk, /diensten, /hulp).
 - Digest also has router top-5 devices (from `router-traffic.sh`) and Proxmox network traffic (`proxmox-traffic.sh`: host + top 5 guests, from API rrddata, today since midnight and last 24h).
+- Proxmox traffic is collected every 5 min by `bin/proxmox-collect` (+ `proxmox-collect.timer`) into `/var/lib/homelab-bot/proxmox-traffic.db` (per-minute bytes, PK name+ts so reruns never double count; backfills the last 24h from the API). History builds up from 2026-12-14, so 'gisteren' and the 7-day average appear once full days exist. `proxmox-traffic.sh` reads the DB.
