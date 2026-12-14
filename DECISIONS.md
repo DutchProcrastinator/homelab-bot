@@ -13,3 +13,4 @@
 ## Daily digest and Proxmox access
 - Proxmox is queried via the HTTPS API with a read-only `PVEAuditor` token (no SSH to the host). Token lives only in `/etc/homelab-bot/bot.env` on the LXC.
 - Digest content: glucose, Claude/Antigravity weekly usage (only when changed), Proxmox guests down. Not PC stats (PC is not always on, has its own recap) and not commute (own bot). Uptime Kuma, not this bot, alerts on long outages.
+- Dutch command aliases live in `ALIASES` in `bin/homelab-bot` (/vandaag, /stand, /glucose, /claude, /agy, /netwerk, /diensten, /hulp).
