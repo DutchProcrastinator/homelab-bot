@@ -31,3 +31,4 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - [2026-12-14] `bin/homelab-bot` listener (allowlist, /status, /services, /<service>, free text via claude -p), `services/librelinkup-monitor.sh`, systemd unit, `bin/deploy`. Tested against a fake Telegram server and on the LXC; deployed to /opt/homelab-bot but NOT started (no token yet).
 - [2026-12-14] Initialized project scaffold and repository.
 - [2026-12-14] Digest: library section = reservations only on change (signature in digest state), loans due <7 days always. `/wathebikthuis` reads thuis.json. `verleng` (mutating) is deliberately not exposed to chat.
+- [2026-12-14] Library CLI passthrough in the bot (`bib_run`): fixed commands only, incl. mutating ones (user decision). Needs the newer bibliotheekmb-reserveringen deployed for boetes/verlanglijst/reserveer/annuleer/pauzeer/ophaalplek/historie/controle.
