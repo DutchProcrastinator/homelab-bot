@@ -226,7 +226,8 @@ def pc_ai_now():
         if age > 30:
             out.append(f"{name.capitalize()}: PC uit of niet verbonden (laatste data {int(age // 60)}u {int(age % 60)}m geleden)"); continue
         h, _ = pc_health(name, d, json.load(open(STATE)).get("smart", {}).get(name, {}) if os.path.exists(STATE) else {})
-        out += [f"💻 {name.capitalize()}"] + (pc_ai(name, h) or ["• " + x for x in h] or ["Geen samenvatting beschikbaar"])
+        ai = pc_ai(name, h)
+        out += [f"💻 {name.capitalize()}"] + (ai or (["(AI " + os.environ["LLM_ORDER"] + " gaf geen antwoord, statische samenvatting)"] if os.environ.get("LLM_ORDER") else []) + ["• " + x for x in h] or ["Geen samenvatting beschikbaar"])
     return "\n".join(out) or "geen PC-stats gevonden"
 
 
