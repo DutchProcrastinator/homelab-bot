@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily digest: glucose, Claude/Antigravity usage (only if changed), PC network traffic (uploaded by pc-bot), Proxmox guests down.
+"""Daily digest: glucose, Claude/Antigravity usage (only if changed), PC and router network traffic, Proxmox network traffic, Proxmox guests down.
 
 Env: BOT_TOKEN, CHAT_ID, DIGEST_STATE (/var/lib/homelab-bot/digest.json).
 Flags: --print  print everything (usage always included), send nothing, keep state (used by /digest in the bot).
@@ -96,11 +96,17 @@ def build(print_all):
     if lines: out += ["📊 Gebruik"] + lines + [""]
     pc = pc_section()
     if pc: out += ["💻 PC"] + pc + [""]
+    rt = svc("router-traffic")
+    if "(top" in "".join(rt):
+        i = next(k for k, l in enumerate(rt) if "(top" in l)
+        out += ["🌐 Router vandaag (per apparaat)"] + [l.strip() for l in rt[i + 1:i + 6] if l.strip()] + [""]
     px = svc("proxmox")
     down = [l for l in px if l.startswith(("DOWN", "Proxmox API"))]
     out += ["🖥️ Proxmox", px[0] if px else "geen data"] + down
     if print_all:
         out += [l for l in px[1:] if l not in down]
+    pt = [l for l in svc("proxmox-traffic")]
+    if pt: out += ["Netwerk:"] + pt
     return "\n".join(out).strip(), new
 
 
