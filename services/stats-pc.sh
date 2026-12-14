@@ -17,6 +17,12 @@ def g(d, *k):
     for x in k:
         d = d.get(x) if isinstance(d, dict) else None
     return d
+def tot(label, items):
+    items = [(a, b) for a, b in items if b]
+    if items:
+        u, t = sum(a for a, _ in items), sum(b for _, b in items)
+        print(f"Totaal {label}: {hb(u)} gebruikt, {hb(t - u)} vrij, {hb(t)} totaal ({u * 100 / t:.0f}%)")
+
 def f(v, fmt="{}", unit=""):
     return "n/a" if v is None else fmt.format(v) + unit
 
@@ -41,6 +47,8 @@ for fn in files:
     print("\nSchijven:")
     for x in s.get("disks") or []:
         print(f"• {x['mount']} ({x['fs']}): {hb(x['used'])} / {hb(x['total'])} ({x['percent']:.0f}%)")
+    seen = set()  # one entry per device (a device can be mounted twice); /boot is not data space
+    tot("lokale schijven", [(x["used"], x["total"]) for x in s.get("disks") or [] if x["device"] not in seen and not seen.add(x["device"]) and x["mount"] != "/boot"])
     io = s.get("disk_io") or {}
     if io: print("Disk I/O: " + "; ".join(f"{d} r {hb(v.get('read_bps') or 0)}/s w {hb(v.get('write_bps') or 0)}/s busy {f(v.get('busy_percent'), '{:.0f}', '%')}" for d, v in io.items()))
     print("\nSMART" + (f" ({dur(time.time() - s['smart_ts'])} oud)" if s.get("smart_ts") else "") + ":")
@@ -66,12 +74,14 @@ for fn in files:
     print(f"Mounts: {len(st.get('rclone_mounts') or [])}, niet ok: {', '.join(bad) or 'geen'}")
     for x in st.get("rclone_mounts") or []:
         if x.get("kind") == "smb" and x.get("total"): print(f"• {os.path.basename(x['mount'])} (SMB): {hb(x['used'])} / {hb(x['total'])} ({x['used'] * 100 / x['total']:.0f}%), vrij {hb(x['free'])}")
+    tot("SMB-shares", [(x["used"], x["total"]) for x in st.get("rclone_mounts") or [] if x.get("kind") == "smb"])
     cl = s.get("cloud") or {}
     for k, label in (("gdrive", "Google Drive"), ("proton", "Proton Drive"), ("onedrive", "OneDrive")):
         v = cl.get(k)
         if not v: continue
         q = f"{hb(v['used'])} / {hb(v['total'])} ({v['used'] * 100 / v['total']:.0f}%), vrij {hb(v['free'])}" if v.get("total") else "quota onbekend"
         print(f"• {label}: {'ok' if v.get('ok') else 'PROBLEEM'}, {q}" + (", aandacht nodig" if v.get("attention_needed") else "") + (f", {v['error']}" if v.get("error") else ""))
+    tot("cloud", [(v["used"], v["total"]) for v in cl.values() if isinstance(v, dict) and v.get("total")])
     b = st.get("backup") or {}
     if b: print(f"Backup: {b.get('result')}, klaar {dur(b.get('age_s') or 0)} geleden, {'draait nu' if b.get('running') else 'idle'}, volgende {time.strftime('%a %H:%M', time.localtime(b['next_run'])) if b.get('next_run') else 'n/a'}")
     d = s.get("dev") or {}
@@ -85,13 +95,4 @@ for fn in files:
     if sy:
         print(f"Journal errors: {sy.get('journal_errors_1h')} (1u), {sy.get('journal_errors_24h')} (24u); firewall {sy.get('firewall')}; boot duurde {f(sy.get('boot_seconds'), '{:.0f}', 's')}")
         for x in (sy.get("journal_top_24h") or [])[:3]: print(f"  {x['count']}× {x['msg']}")
-    seen, loc = set(), []
-    for x in s.get("disks") or []:  # local disks; skip duplicate mounts of one device
-        if x["device"] not in seen and x["mount"] != "/boot": seen.add(x["device"]); loc.append(x)
-    smb = [x for x in (s.get("storage") or {}).get("rclone_mounts") or [] if x.get("kind") == "smb" and x.get("total")]
-    for label, items in (("Totaal lokale schijven", [(x["used"], x["total"]) for x in loc]),
-                         ("Totaal SMB-shares", [(x["used"], x["total"]) for x in smb])):
-        if items:
-            u, t = sum(a for a, _ in items), sum(b for _, b in items)
-            print(f"{label}: {hb(u)} gebruikt, {hb(t - u)} vrij, {hb(t)} totaal ({u * 100 / t:.0f}%)")
 PY
