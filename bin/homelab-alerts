@@ -4,7 +4,7 @@
 Env: BOT_TOKEN, CHAT_ID. Optional: ALERT_DISK_PCT (85), ALERT_SERVICES, ALERT_ROUTER_STALE_MIN (20),
 ALERT_STATE (/var/lib/homelab-bot/alerts.json), ALERT_DRY=1 (print instead of send).
 """
-import json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request
+import glob, json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request
 
 DISK = int(os.environ.get("ALERT_DISK_PCT", "85"))
 SERVICES = os.environ.get("ALERT_SERVICES", "librelinkup-monitor router-traffic-collect homelab-bot").split()
@@ -39,6 +39,28 @@ def problems():
             p["router-stale"] = f"Router-collector schrijft al {int(age)} min niets weg"
     except Exception as e:
         p["router-db"] = f"Router-db niet leesbaar: {e}"
+    p.update(pc_problems())
+    return p
+
+
+def pc_problems():
+    """PC problems from pc-bot's stats.json; skipped when the PC is off (stale ts). Trends go in the digest."""
+    p = {}
+    for f in glob.glob(os.path.join(os.environ.get("PC_DIR", "/var/lib/homelab-bot/pc"), "*", "stats.json")):
+        try:
+            st = json.load(open(f))
+        except (OSError, ValueError):
+            continue
+        if time.time() - st.get("ts", 0) > 1800: continue
+        h = st.get("host", "pc")
+        for dev, s in (st.get("smart") or {}).items():
+            if isinstance(s, dict) and (s.get("passed") is False or s.get("critical_warning")):
+                p[f"pc-smart:{dev}"] = f"{h}: SMART {dev} ({s.get('model', '?')}) meldt een probleem"
+        if st.get("failed_units"):
+            p[f"pc-failed:{h}"] = f"{h}: mislukte units: " + ", ".join(st["failed_units"])
+        bk = (st.get("storage") or {}).get("backup") or {}
+        if bk and not bk.get("running") and (bk.get("result") != "success" or bk.get("age_s", 0) > 36000):
+            p[f"pc-backup:{h}"] = f"{h}: backup {bk.get('result')}, laatst {bk.get('age_s', 0) // 3600}u geleden"
     return p
 
 
