@@ -12,6 +12,7 @@ Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmo
 - `bin/homelab-digest` + timer (daily 12:00, also `/vandaag`): glucose, PC traffic from pc-bot, router top devices, Proxmox traffic (own collector, `proxmox-collect`), Claude/Antigravity weekly usage (only if changed), Proxmox guests down. Needs `PVE_API` and `PVE_TOKEN` (read-only `PVEAuditor` API token) in `bot.env`.
 - `bin/pc-collect` + timer (5 min): history of PC stats from pc-bot's `stats.json`; the digest PC section adds notable changes (SMART, high CPU/GPU, backup, updates, git).
 - `/stats-pc` (also `/pc`, `/pc_stats`): full live PC stats from `services/stats-pc.sh`, no Claude involved.
+- `/pc-ai` (also `/pc_ai`): Claude summary of the current PC stats on demand (`homelab-digest --pc-ai`).
 - Router per-device traffic collector (`bin/router-traffic-*`, polls the TP-Link router every 5 min; env in `/etc/homelab-bot/router.env`; needs `python3 -m venv /opt/homelab-bot/venv && /opt/homelab-bot/venv/bin/pip install tplinkrouterc6u` once).
 
 ## Stack

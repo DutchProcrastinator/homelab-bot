@@ -200,6 +200,20 @@ def pc_section(old_smart, new_smart, ai=False):
     return out
 
 
+def pc_ai_now():
+    """/pc-ai: Claude summary of every PC that reported in the last 30 minutes."""
+    out = []
+    for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
+        name = os.path.basename(d)
+        try: age = (time.time() - os.path.getmtime(os.path.join(d, "stats.json"))) / 60
+        except OSError: continue
+        if age > 30:
+            out.append(f"{name.capitalize()}: PC uit of niet verbonden (laatste data {int(age // 60)}u {int(age % 60)}m geleden)"); continue
+        h, _ = pc_health(name, d, json.load(open(STATE)).get("smart", {}).get(name, {}) if os.path.exists(STATE) else {})
+        out += [f"💻 {name.capitalize()}"] + (pc_ai(name, h) or ["• " + x for x in h] or ["Geen samenvatting beschikbaar"])
+    return "\n".join(out) or "geen PC-stats gevonden"
+
+
 def build(print_all):
     try: state = json.load(open(STATE))
     except (OSError, ValueError): state = {}
@@ -213,8 +227,8 @@ def build(print_all):
     for k, v in new.items():
         if k not in old or abs(v - old[k]) >= MIN_DELTA or print_all:
             d = f" ({v - old[k]:+.1f} sinds vorige digest)" if k in old else ""
-            lines.append(f"• {k}: {v}% gebruikt{RESETS.get(k, '')}{d}")
-    if lines: out += ["📊 Gebruik"] + lines + [""]
+            lines.append(f"• {k}: {v}% gebruikt, {100 - v:.1f}% over{RESETS.get(k, '')}{d}")
+    if lines: out += ["📊 AI Verbruik"] + lines + [""]
     pc = pc_section(old_smart, new_smart, ai=print_all)
     if pc: out += ["💻 PC"] + pc + [""]
     rt = svc("router-traffic")
@@ -238,6 +252,8 @@ def send(text):
 
 
 def main():
+    if "--pc-ai" in sys.argv:
+        print(pc_ai_now()); return
     if "--print" in sys.argv:
         print(build(True)[0]); return
     text, new = build(False)
