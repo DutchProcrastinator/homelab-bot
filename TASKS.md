@@ -30,3 +30,4 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - [2026-12-14] Bot `@grawlhomelabbot` configured (`/etc/homelab-bot/bot.env` on the LXC), service `homelab-bot` enabled and running.
 - [2026-12-14] `bin/homelab-bot` listener (allowlist, /status, /services, /<service>, free text via claude -p), `services/librelinkup-monitor.sh`, systemd unit, `bin/deploy`. Tested against a fake Telegram server and on the LXC; deployed to /opt/homelab-bot but NOT started (no token yet).
 - [2026-12-14] Initialized project scaffold and repository.
+- [2026-12-14] Digest: library section = reservations only on change (signature in digest state), loans due <7 days always. `/wathebikthuis` reads thuis.json. `verleng` (mutating) is deliberately not exposed to chat.
