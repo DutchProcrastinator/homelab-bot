@@ -4,7 +4,8 @@
 Usage: calendar-agenda [--days N] [--now ISO]   (default 7 days; plain Dutch text on stdout)
 Env: CALENDARS_FILE (default /etc/homelab-bot/calendars.json), LOCAL_TZ (default Europe/Amsterdam).
 Handles RRULE (DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY incl. ordinals, BYMONTHDAY, BYMONTH),
-EXDATE, RDATE, RECURRENCE-ID overrides, all-day events and STATUS:CANCELLED. Stdlib only. Feed URLs are never printed.
+EXDATE, RDATE, RECURRENCE-ID overrides, all-day events and STATUS:CANCELLED. Dutch public holidays are always
+added (computed locally, no feed needed). Stdlib only. Feed URLs are never printed.
 """
 import calendar, json, os, re, sys, urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -218,6 +219,42 @@ def unescape(s):
     return re.sub(r"\\([,;nN\\])", lambda m: "\n" if m.group(1) in "nN" else m.group(1), s).replace("\n", " ").strip()
 
 
+def easter(y):
+    a, b, c = y % 19, y // 100, y % 100
+    d, e = b // 4, b % 4
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * l) // 433
+    n = (h + l - 7 * m + 90) // 25
+    return date(y, n, (h + l - 7 * m + 33 * n + 19) % 32)
+
+
+def nl_holidays(y):
+    """Dutch national holidays of year y -> {date: name}."""
+    e = easter(y)
+    king = date(y, 4, 27)
+    if king.weekday() == 6:
+        king = date(y, 4, 26)
+    h = {date(y, 1, 1): "Nieuwjaarsdag", e - timedelta(days=2): "Goede Vrijdag", e: "Eerste Paasdag",
+         e + timedelta(days=1): "Tweede Paasdag", king: "Koningsdag", date(y, 5, 5): "Bevrijdingsdag",
+         e + timedelta(days=39): "Hemelvaartsdag", e + timedelta(days=49): "Eerste Pinksterdag",
+         e + timedelta(days=50): "Tweede Pinksterdag", date(y, 12, 25): "Eerste Kerstdag",
+         date(y, 12, 26): "Tweede Kerstdag"}
+    return h
+
+
+def holiday_events(win_start, win_end):
+    out = []
+    for y in {win_start.year, win_end.year}:
+        for d, name in nl_holidays(y).items():
+            s = datetime.combine(d, datetime.min.time(), tzinfo=LOCAL)
+            if win_start <= s < win_end:
+                out.append((s, s + timedelta(days=1), True, name, "", "feestdag"))
+    return out
+
+
 def day_label(d, today):
     diff = (d - today).days
     base = f"{DAYS_NL[d.weekday()]} {d.day} {MONTHS_NL[d.month - 1]}"
@@ -233,13 +270,13 @@ def main():
             cals = json.load(f)
     except (OSError, ValueError):
         cals = {}
-    if not cals:
-        print("Geen agenda's gekoppeld. Gebruik /add-calendar <ics-url> [naam]")
-        return
     today = now.date()
     win_start = datetime.combine(today, datetime.min.time(), tzinfo=LOCAL)  # whole of today, so earlier events today still show
     win_end = win_start + timedelta(days=days)
-    items, errors = [], []
+    items, errors = holiday_events(win_start, win_end), []
+    if not items and not cals:
+        print("Geen agenda's gekoppeld. Gebruik /add-calendar <ics-url> [naam]")
+        return
     for name, url in sorted(cals.items()):
         try:
             for e in calendar_events(fetch(url), win_start, win_end):
@@ -247,7 +284,7 @@ def main():
         except Exception as e:
             errors.append(f"{name}: kon agenda niet lezen ({type(e).__name__})")
     items.sort(key=lambda x: (x[0], x[3]))
-    print(f"Agenda, komende {days} dagen (nu {now:%a %d %b %H:%M}), {len(cals)} agenda('s):")
+    print(f"Agenda, komende {days} dagen (nu {now:%a %d %b %H:%M}), {len(cals)} agenda('s) + feestdagen:")
     byday = {}
     for s, e, allday, summ, loc, name in items:
         d = s.date()
@@ -263,8 +300,8 @@ def main():
         print(f"\n{day_label(d, today)}")
         for s, e, allday, summ, loc, name, _ in sorted(byday[d], key=lambda x: (not x[2], x[0])):
             when = "hele dag" if allday else (f"{s:%H:%M}-{e:%H:%M}" if e > s and e.date() == s.date() else f"{s:%H:%M}")
-            tag = f" [{name}]" if len(cals) > 1 else ""
-            print(f"- {when} {summ}{' @ ' + loc if loc else ''}{tag}")
+            tag = f" [{name}]" if len(cals) > 1 and name != "feestdag" else ""
+            print(f"- {when} {'🎉 ' if name == 'feestdag' else ''}{summ}{' @ ' + loc if loc else ''}{tag}")
     for err in errors:
         print(err)
 
