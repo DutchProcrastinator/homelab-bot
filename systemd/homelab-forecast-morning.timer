@@ -1,0 +1,9 @@
+[Unit]
+Description=Morning weather + traffic on weekdays
+
+[Timer]
+OnCalendar=Mon..Fri 07:15 Europe/Amsterdam
+Unit=homelab-forecast@morning.service
+
+[Install]
+WantedBy=timers.target

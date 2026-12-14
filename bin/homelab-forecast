@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Weekday forecast + live commute traffic to Telegram. Usage: homelab-forecast morning|afternoon [--print]
+
+morning: rest of the day, traffic to work. afternoon: evening, traffic home.
+Place by weather.py (PC on = Home, off = Work); the other place is added as one line (destination).
+Env: BOT_TOKEN, CHAT_ID, COMMUTE_DIR (/opt/commute-notifier).
+"""
+import datetime, os, subprocess, sys, urllib.parse, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import weather as w
+
+COMMUTE = os.environ.get("COMMUTE_DIR", "/opt/commute-notifier")
+
+
+def traffic(direction):
+    try:
+        r = subprocess.run(["bash", "-c", f'set -a; . "{COMMUTE}/commute.env"; set +a; python3 "{COMMUTE}/commute.py" {direction} --print'],
+                           capture_output=True, text=True, timeout=90)
+        return r.stdout.strip().splitlines() if r.returncode == 0 else []
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+
+def build(kind):
+    now = datetime.datetime.now()
+    morning = kind == "morning"
+    here = w.place_now()
+    dest = w.HOME if here == w.WORK else w.WORK
+    h0, h1 = (7, 20) if morning else (15, 23)
+    out = ["🌅 Goedemorgen" if morning else "🌇 Middag", ""]
+    for place, compact in ((here, False), (dest, True)):
+        try: out += w.report(place, now.date(), h0, h1, label="nu" if place == here else "bestemming", compact=compact)
+        except Exception as e: out.append(f"📍 {place}: weer niet beschikbaar ({type(e).__name__})")
+    t = traffic("to-work" if morning else "to-home")
+    if t: out += [""] + t
+    return "\n".join(out)
+
+
+def send(text):
+    api = os.environ.get("TG_API", "https://api.telegram.org") + f"/bot{os.environ['BOT_TOKEN']}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
+    urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+
+
+if __name__ == "__main__":
+    kind = next((a for a in sys.argv[1:] if a in ("morning", "afternoon")), None) or sys.exit(__doc__)
+    text = build(kind)
+    print(text) if "--print" in sys.argv else send(text)

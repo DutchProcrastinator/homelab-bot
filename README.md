@@ -2,6 +2,9 @@
 
 Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmox LXC), so it keeps working while the desktop is off. Sibling project: [pc-bot](https://github.com/DutchProcrastinator/pc-bot) for stats of the local PC.
 
+## Weather
+`/weer`, a weekday 07:15 and 15:30 message (forecast + live commute traffic) and a "Weer morgen" digest section, via Open-Meteo. Place: PC on = Home, PC off = Work; tomorrow by weekday.
+
 ## Planned features
 - Long-polls Telegram (no inbound port), only answers an allowlisted chat ID.
 - Fixed commands (`/status`, `/disk`, ...) answered directly.
