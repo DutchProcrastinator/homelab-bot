@@ -239,7 +239,7 @@ def handle(text):
         q = text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else ""
         return (ask_llm(q, order=backend) if q else "Gebruik: /vraag[-codex|-claude|-agy] <vraag>")
     if cmd in ("/start", "/help"):
-        return "Commando's: /vandaag (overzicht), /glucose, /claude, /agy, /pc, /pc-ai (samenvatting), /proxmox, /netwerk, /add-calendar <ics-url> [naam], /calendars, /remove-calendar <naam>, /diensten (alle services), of /<service> (ruwe output). Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy (bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
+        return "Commando's: /vandaag (overzicht), /glucose, /claude, /agy, /pc, /pc-ai (samenvatting), /proxmox, /netwerk, /agenda, /add-calendar <ics-url> [naam], /calendars, /remove-calendar <naam>, /diensten (alle services), of /<service> (ruwe output). Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy (bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
     if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):
         return run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "homelab-digest"), "--print"], timeout=120, env=env)
     if cmd in ("/pc-ai", "/pc_ai", "/pcai"):
