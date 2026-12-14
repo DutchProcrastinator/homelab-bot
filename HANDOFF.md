@@ -10,7 +10,7 @@
 - `pc/sync-usage-to-lxc` + `usage-sync.timer` (user timer, 15 min) copy this PC's token stats to the LXC.
 - Tested via the real handler with Telegram stubbed, not through Telegram itself.
 
-- Daily digest: `bin/homelab-digest` + timer (12:00), `/vandaag` on demand. Sections: glucose, usage (only if changed), PC traffic (uploaded every 5 min by pc-bot `vnstat-upload` to `/var/lib/homelab-bot/pc/<host>/`), Proxmox (guests down, uptime, kernel). `/stand`+`/status` removed (Proxmox/Kuma cover it).
+- Daily digest: `bin/homelab-digest` + timer (12:00), `/vandaag` on demand. Sections: glucose, usage (only if changed), PC traffic (uploaded every 5 min by pc-bot `vnstat-upload` to `/var/lib/homelab-bot/pc/<host>/`), router top 5, Proxmox (guests down, uptime, kernel, host+guest traffic via `proxmox-traffic.sh`). `/stand`+`/status` removed (Proxmox/Kuma cover it).
 - Proxmox: read-only API token `homelab-bot@pve!bot` (PVEAuditor, privsep 0) in `bot.env` as PVE_API/PVE_TOKEN. Uptime Kuma handles long-down alerts; no Proxmox alerts in `homelab-alerts`.
 
 ## Current State
