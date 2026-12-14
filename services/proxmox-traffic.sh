@@ -28,7 +28,7 @@ try:
     res = api("cluster/resources")
     node = next(x["node"] for x in res if x["type"] == "node")
     n = traffic("nodes/" + node)
-    print("host %s: vandaag %s down / %s up; laatste 24u %s down / %s up" % (node, human(n[0]), human(n[1]), human(n[2]), human(n[3])))
+    print("Host %s: vandaag %s down / %s up; laatste 24u %s down / %s up" % (node, human(n[0]), human(n[1]), human(n[2]), human(n[3])))
     g = []
     for x in res:
         if x["type"] in ("lxc", "qemu") and not x.get("template") and x["status"] == "running":
@@ -38,9 +38,9 @@ try:
             except Exception:
                 pass
     g.sort(reverse=True)
-    print("top gasten vandaag (down / up):")
+    print("Top clients vandaag (down / up):")
     for _, name, t in g[:5]:
-        print("  %s: %s / %s" % (name, human(t[0]), human(t[1])))
+        print("  • %s: %s / %s" % (name, human(t[0]), human(t[1])))
 except Exception as e:
     print("Proxmox API niet bereikbaar: %s" % e)
 PY
