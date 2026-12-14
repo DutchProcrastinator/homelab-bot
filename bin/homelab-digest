@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Daily digest: glucose, Claude/Antigravity usage (only if changed), Proxmox guests down.
+"""Daily digest: glucose, Claude/Antigravity usage (only if changed), PC network traffic (uploaded by pc-bot), Proxmox guests down.
 
 Env: BOT_TOKEN, CHAT_ID, DIGEST_STATE (/var/lib/homelab-bot/digest.json).
 Flags: --print  print everything (usage always included), send nothing, keep state (used by /digest in the bot).
        DIGEST_DRY=1  print what would be sent, keep state.
 """
-import json, os, subprocess, sys, urllib.parse, urllib.request
+import glob, json, os, subprocess, sys, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVICES = os.path.join(HERE, "..", "services")
 STATE = os.environ.get("DIGEST_STATE", "/var/lib/homelab-bot/digest.json")
 CLAUDE = os.environ.get("CLAUDE_USAGE_DATA", "/opt/claude-usage-tracker/data/claude_usage.jsonl")
 AGY = os.environ.get("AGY_USAGE_DATA", "/opt/antigravity-usage-tracker/data/usage.jsonl")
+PC_DIR = os.environ.get("PC_DIR", "/var/lib/homelab-bot/pc")
 MIN_DELTA = 0.5  # percentage points
 
 
@@ -47,6 +48,39 @@ def usage_values():
     return v
 
 
+def human(b):
+    for u in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if b < 1024 or u == "TiB":
+            return f"{b:.1f} {u}" if u != "B" else f"{int(b)} B"
+        b /= 1024
+
+
+def pc_section():
+    out = []
+    for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
+        name = os.path.basename(d)
+        try:
+            age = (time.time() - os.path.getmtime(os.path.join(d, "vnstat.json"))) / 60
+            days = json.load(open(os.path.join(d, "vnstat.json")))["interfaces"][0]["traffic"]["day"]
+        except (OSError, ValueError, KeyError, IndexError):
+            out.append(f"{name}: geen netwerkdata"); continue
+        tot = lambda x: x["rx"] + x["tx"]
+        head = f"{name}: "
+        if age > 30:
+            head += f"PC uit of niet verbonden (laatste data {int(age // 60)}u {int(age % 60)}m geleden). "
+        today, prev = days[-1], days[:-1]
+        head += f"vandaag {human(today['rx'])} down / {human(today['tx'])} up"
+        if prev:
+            head += f"; gisteren {human(tot(prev[-1]))} totaal, gemiddeld {human(sum(map(tot, prev)) / len(prev))}/dag"
+        out.append(head)
+        try:
+            apps = open(os.path.join(d, "apps.txt")).read().split("\n\n")[0].splitlines()[1:4]
+            if apps: out.append("top apps vandaag (down / up): " + ", ".join(a.strip() for a in apps))
+        except OSError:
+            pass
+    return out
+
+
 def build(print_all):
     try: old = json.load(open(STATE)).get("usage", {})
     except (OSError, ValueError): old = {}
@@ -60,6 +94,8 @@ def build(print_all):
             d = f" ({v - old[k]:+.1f} sinds vorige digest)" if k in old else ""
             lines.append(f"{k}: {v}% gebruikt{d}")
     if lines: out += ["📊 Gebruik"] + lines + [""]
+    pc = pc_section()
+    if pc: out += ["💻 PC"] + pc + [""]
     px = svc("proxmox")
     down = [l for l in px if l.startswith(("DOWN", "Proxmox API"))]
     out += ["🖥️ Proxmox", px[0] if px else "geen data"] + down
