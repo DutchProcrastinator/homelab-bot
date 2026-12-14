@@ -15,4 +15,5 @@
 ## Next Step
 - Done this session: Idea A (lean claude calls) and Idea B (`services/homelab-bot-usage.sh`), both deployed.
 - Conversation memory: last 3 Q/A pairs (+ picked services) kept in RAM, dropped after 5 min idle (matches the cache TTL). Lost on restart.
+- Commute: `services/commute-notifier.sh` runs `/opt/commute-notifier/commute.py <dir> --print` live (both directions, alternatives, closures). Needs HOME_ADDRESS/WORK_ADDRESS in `/opt/commute-notifier/commute.env` on the LXC (added). Router keyword `verkeer` renamed `netwerkverkeer` to avoid clash.
 - Remaining: daily digest; more services if new things get installed on the LXC (uptime-kuma, qbittorrent are not there).
