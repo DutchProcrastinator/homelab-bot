@@ -1,7 +1,7 @@
 # HANDOFF.md
 
 ## Completed
-- Host updater logs: ro bind mount `/mnt/pve-update-logs` on LXC 111 (host cron redirects + hourly cp into `/var/log/pve-update-logs`), `services/pve-updates.sh`, digest "Updates" section (only on upgrades/failures, last 26h). Tested with real and fake logs. Logs are not rotated yet.
+- Host updater logs: ro bind mount `/mnt/pve-update-logs` on LXC 111 (host cron redirects + hourly cp into `/var/log/pve-update-logs`), `services/pve-updates.sh`, digest "Updates" section (only on upgrades/failures, last 26h). Tested with real and fake logs. Rotation: `/etc/logrotate.d/pve-update-logs` on the host (monthly, 6 kept, copytruncate; the unattended-upgrades copy is excluded since it is overwritten hourly).
 - Per-backend commands: `/pc-ai-codex|claude|agy`, `/vandaag-…`, `/vraag-… <vraag>` (forced backend, no fallback). Tested on the LXC via `handle()`, not Telegram.
 - LLM backends: `bin/llm.py` tries codex, then claude, then agy (`LLM_ORDER`); used by `/pc-ai`, journal judgment, free-text answers; routing stays on `claude,agy`. Benchmarked first, tightened prompts. Codex installed + logged in on the LXC (`~/.local/bin`, not on PATH; found via the module).
 - PC data from pc-bot (`stats.json` schema 2, SMB + cloud blocks): `bin/pc-collect` + timer (history in `pc-history.db`), digest PC section (SMART increases vs previous digest, 24h CPU/GPU, backup, share/cloud space, updates, git, journal errors judged by Claude), `services/stats-pc.sh` (`/stats-pc`, totals per section), `/pc-ai` (`homelab-digest --pc-ai`).
