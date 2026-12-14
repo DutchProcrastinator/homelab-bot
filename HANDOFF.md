@@ -1,19 +1,18 @@
 # HANDOFF.md
 
 ## Completed
-- Bot on LXC (`@grawlhomelabbot`): Dutch commands (`ALIASES` in `bin/homelab-bot`: /vandaag, /glucose, /claude, /agy, /netwerk, /diensten, /hulp), Claude-routed free text over `services/*.sh`, alerts timer, 5-min conversation memory.
-- Daily digest `bin/homelab-digest` + `homelab-digest.timer` (12:00), `/vandaag` on demand. Sections: glucose, weekly Claude/Antigravity usage (only if changed), PC traffic, router top 5, Proxmox (guests down, uptime, kernel, host + top clients traffic).
-- Proxmox via read-only API token `homelab-bot@pve!bot` (PVEAuditor) in `bot.env` (PVE_API/PVE_TOKEN). Services `proxmox.sh`, `proxmox-traffic.sh`, `antigravity-usage.sh`.
-- `bin/proxmox-collect` + timer (5 min) -> `/var/lib/homelab-bot/proxmox-traffic.db` (per-minute, history starts 2026-12-14).
-- pc-bot (separate repo) now runs `vnstat-upload` every 5 min to `/var/lib/homelab-bot/pc/<host>/`; its daily 23:59 Claude summary is disabled.
-- `/stand` and `/status` removed (Proxmox/Uptime Kuma cover it). Tested via the handler with Telegram stubbed; no real digest sent yet.
+- PC data from pc-bot (`stats.json` schema 2, SMB + cloud blocks): `bin/pc-collect` + timer (history in `pc-history.db`), digest PC section (SMART increases vs previous digest, 24h CPU/GPU, backup, share/cloud space, updates, git, journal errors judged by Claude), `services/stats-pc.sh` (`/stats-pc`, totals per section), `/pc-ai` (`homelab-digest --pc-ai`).
+- Manual digest (`/vandaag`) summarizes PC stats via `claude -p` (static bullets as fallback); scheduled 12:00 digest stays static. "AI Verbruik" now has the 5-hour limit with reset time and remaining %.
+- Alerts: SMART failed, failed units, backup, share <50 GiB/2%, mount or cloud drive unhealthy.
+- Proxmox: `proxmox.sh` lists pending updates; host got unattended-upgrades (no auto reboot) with the user's permission.
 
 ## Current State
-- Clean tree on `main`, pushed (pc-bot too). All LXC services/timers active.
-- User timers only run while logged in. Antigravity dashboard logs a harmless "IDE brain dir not found" on the LXC.
-- Proxmox "gisteren"/7-day average appear once full days of data exist.
+- Clean tree on `main`, pushed; all deployed to the LXC. Tested via scripts on the LXC, not through Telegram.
+- First real 12:00 digest not yet seen; SMART comparison only sets a baseline on the first digest.
+- data2 share is at 2.9% free (digest only, above alert threshold). sdb was busy from a Google Drive upload.
+- Antigravity dashboard logs a harmless "IDE brain dir not found" on the LXC.
 
 ## Next Step
-- Review the new stats pc-bot uploaded (PC section in `/vandaag`; data in `/var/lib/homelab-bot/pc/fedora/`) and check the first real 12:00 digest.
-- Then add per-service stats one at a time: AdGuard, then Sonarr/Radarr, then Plex (each needs an API key in `bot.env`).
+- Check the first real 12:00 digest and `/pc-ai`, `/stats-pc` in Telegram.
+- Then per-service stats one at a time: AdGuard, Sonarr/Radarr, Plex (API keys in `bot.env`).
 - Files: `bin/homelab-digest`, `services/`, `bin/homelab-bot`.
