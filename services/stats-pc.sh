@@ -85,4 +85,13 @@ for fn in files:
     if sy:
         print(f"Journal errors: {sy.get('journal_errors_1h')} (1u), {sy.get('journal_errors_24h')} (24u); firewall {sy.get('firewall')}; boot duurde {f(sy.get('boot_seconds'), '{:.0f}', 's')}")
         for x in (sy.get("journal_top_24h") or [])[:3]: print(f"  {x['count']}× {x['msg']}")
+    seen, loc = set(), []
+    for x in s.get("disks") or []:  # local disks; skip duplicate mounts of one device
+        if x["device"] not in seen and x["mount"] != "/boot": seen.add(x["device"]); loc.append(x)
+    smb = [x for x in (s.get("storage") or {}).get("rclone_mounts") or [] if x.get("kind") == "smb" and x.get("total")]
+    for label, items in (("Totaal lokale schijven", [(x["used"], x["total"]) for x in loc]),
+                         ("Totaal SMB-shares", [(x["used"], x["total"]) for x in smb])):
+        if items:
+            u, t = sum(a for a, _ in items), sum(b for _, b in items)
+            print(f"{label}: {hb(u)} gebruikt, {hb(t - u)} vrij, {hb(t)} totaal ({u * 100 / t:.0f}%)")
 PY
