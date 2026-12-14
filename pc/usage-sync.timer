@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy token stats to the homelab LXC every 15 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target
