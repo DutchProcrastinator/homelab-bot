@@ -25,6 +25,16 @@ def svc(name):
     return r.stdout.splitlines()
 
 
+def agenda_section():
+    """Today + tomorrow from the linked calendars (empty if none linked)."""
+    r = subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "calendar-agenda"), "--days", "2"],
+                       capture_output=True, text=True, timeout=60)
+    lines = [l for l in r.stdout.splitlines()[1:] if l.strip()]
+    if not lines or lines[0].startswith("Geen agenda"): return []
+    if lines[0].startswith("Geen afspraken"): return ["Geen afspraken vandaag en morgen"]
+    return [l if l.startswith("-") else l + ":" for l in lines]
+
+
 def last_row(path):
     row = None
     try:
@@ -134,7 +144,7 @@ def pc_health(name, d, old_smart):
         if x["percent"] >= 90 and x["mount"] != "/mnt/mypassport" or x["percent"] >= 95: out.append(f"Schijf {x['mount']} is {x['percent']:.0f}% vol")
     if st.get("failed_units"): out.append("Mislukte units: " + ", ".join(st["failed_units"]))
     bk = (st.get("storage") or {}).get("backup") or {}
-    if bk and (bk.get("result") != "success" or bk.get("age_s", 0) > 36000): out.append(f"Backup: {bk.get('result')}, laatst {bk.get('age_s', 0) // 3600}u geleden")
+    if bk and (bk.get("result") != "success" or (bk.get("age_s") or 0) > 36000): out.append(f"Backup: {bk.get('result')}, laatst {(bk.get('age_s') or 0) // 3600}u geleden")
     for x in (st.get("storage") or {}).get("rclone_mounts") or []:
         if x.get("kind") == "smb" and x.get("total") and x["free"] * 100 / x["total"] < 5:
             out.append(f"Share {os.path.basename(x['mount'])} bijna vol: {human(x['free'])} vrij ({x['free'] * 100 / x['total']:.1f}%)")
@@ -246,6 +256,9 @@ def build(print_all):
             d = f" ({v - old[k]:+.1f} sinds vorige digest)" if k in old else ""
             lines.append(f"• {k}: {v}% gebruikt, {100 - v:.1f}% over{RESETS.get(k, '')}{d}")
     if lines: out += ["📊 AI Verbruik"] + lines + [""]
+    try: ag = agenda_section()
+    except Exception: ag = []
+    if ag: out += ["📅 Agenda"] + [l.replace("- ", "• ", 1) for l in ag] + [""]
     pc = pc_section(old_smart, new_smart, ai=print_all)
     if pc: out += ["💻 PC"] + pc + [""]
     rt = svc("router-traffic")
