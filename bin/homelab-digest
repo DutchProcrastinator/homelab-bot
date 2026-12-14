@@ -5,7 +5,7 @@ Env: BOT_TOKEN, CHAT_ID, DIGEST_STATE (/var/lib/homelab-bot/digest.json).
 Flags: --print  print everything (usage always included), send nothing, keep state (used by /digest in the bot).
        DIGEST_DRY=1  print what would be sent, keep state.
 """
-import glob, json, re, os, subprocess, sys, time, urllib.parse, urllib.request
+import glob, json, re, os, sqlite3, subprocess, sys, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVICES = os.path.join(HERE, "..", "services")
@@ -13,6 +13,7 @@ STATE = os.environ.get("DIGEST_STATE", "/var/lib/homelab-bot/digest.json")
 CLAUDE = os.environ.get("CLAUDE_USAGE_DATA", "/opt/claude-usage-tracker/data/claude_usage.jsonl")
 AGY = os.environ.get("AGY_USAGE_DATA", "/opt/antigravity-usage-tracker/data/usage.jsonl")
 PC_DIR = os.environ.get("PC_DIR", "/var/lib/homelab-bot/pc")
+PC_DB = os.environ.get("PC_HISTORY_DB", "/var/lib/homelab-bot/pc-history.db")
 MIN_DELTA = 0.5  # percentage points
 
 
@@ -63,7 +64,76 @@ def human(b):
         b /= 1024
 
 
-def pc_section():
+SMART_KEYS = {"wear_percent_used": "slijtage", "media_errors": "media-fouten", "reallocated_sectors": "reallocated sectors",
+              "pending_sectors": "pending sectors", "uncorrectable_sectors": "uncorrectable sectors", "critical_warning": "critical warning"}
+
+
+def smart_snapshot(st):
+    """{dev: {key: value}} of the SMART values worth comparing; sleeping/unreadable disks are skipped."""
+    snap = {}
+    for dev, s in (st.get("smart") or {}).items():
+        if not isinstance(s, dict) or "passed" not in s: continue
+        snap[dev] = {k: s[k] for k in ("passed", *SMART_KEYS) if k in s}
+        snap[dev]["model"] = s.get("model", dev)
+    return snap
+
+
+def stretch(rows, idx, limit, min_min=30):
+    """Longest run (minutes) of samples >= limit; rows are (ts, cpu, gpu, ...) ordered by ts."""
+    best = cur = 0; start = None
+    for r in rows:
+        if r[idx] is not None and r[idx] >= limit:
+            if start is None or r[0] - prev > 900: start = r[0]
+            cur = (r[0] - start) / 60
+            best = max(best, cur)
+        else:
+            start = None
+        prev = r[0]
+    return int(best) if best >= min_min else 0
+
+
+def pc_health(name, d, old_smart):
+    """Notable PC things from stats.json plus history. Returns (lines, smart_snapshot)."""
+    try: st = json.load(open(os.path.join(d, "stats.json")))
+    except (OSError, ValueError): return [], old_smart
+    if time.time() - st.get("ts", 0) > 1800: return [], old_smart  # PC off: stale values are not news
+    out = []
+    snap = smart_snapshot(st)
+    for dev, cur in snap.items():
+        o = old_smart.get(dev)
+        if not o: continue
+        if cur.get("passed") is False: out.append(f"SMART {dev} ({cur['model']}) meldt FAILED")
+        for k, label in SMART_KEYS.items():
+            if k in cur and k in o and cur[k] > o[k]: out.append(f"SMART {dev} ({cur['model']}): {label} {o[k]} → {cur[k]}")
+    try:
+        rows = sqlite3.connect(PC_DB).execute("select ts,cpu,gpu,mem,cpu_temp,gpu_temp from samples where host=? and ts>? order by ts",
+                                              (st["host"], time.time() - 86400)).fetchall()
+    except sqlite3.Error:
+        rows = []
+    if len(rows) > 12:
+        avg = lambda i: sum(r[i] for r in rows if r[i] is not None) / max(1, sum(r[i] is not None for r in rows))
+        col = lambda i: [r[i] for r in rows if r[i] is not None]
+        out.append(f"Afgelopen 24u: CPU gem. {avg(1):.0f}% (piek {max(col(1)):.0f}%), GPU gem. {avg(2):.0f}% (piek {max(col(2)):.0f}%), RAM piek {max(col(3)):.0f}%")
+        for i, label in ((1, "CPU"), (2, "GPU")):
+            m = stretch(rows, i, 90)
+            if m: out.append(f"{label} was {m // 60}u {m % 60}m aaneen ≥90% belast")
+        for i, label, lim in ((4, "CPU", 85), (5, "GPU", 85)):
+            if col(i) and max(col(i)) >= lim: out.append(f"{label}-temperatuur piek {max(col(i)):.0f}°C")
+    for x in st.get("disks") or []:
+        if x["percent"] >= 90 and x["mount"] != "/mnt/mypassport" or x["percent"] >= 95: out.append(f"Schijf {x['mount']} is {x['percent']:.0f}% vol")
+    if st.get("failed_units"): out.append("Mislukte units: " + ", ".join(st["failed_units"]))
+    bk = (st.get("storage") or {}).get("backup") or {}
+    if bk and (bk.get("result") != "success" or bk.get("age_s", 0) > 36000): out.append(f"Backup: {bk.get('result')}, laatst {bk.get('age_s', 0) // 3600}u geleden")
+    sl = st.get("slow") or {}
+    up = sl.get("updates") or {}
+    if up.get("security"): out.append(f"{up['security']} beveiligingsupdates beschikbaar ({up.get('available')} totaal)")
+    if up.get("reboot_needed"): out.append("Herstart nodig voor updates")
+    g = (sl.get("git") or {}).get("needs_attention") or []
+    if g: out.append("Git: " + ", ".join(f"{r['repo']} ({r['uncommitted_files']} wijz., {r['unpushed_commits']} unpushed)" for r in g))
+    return out, snap
+
+
+def pc_section(old_smart, new_smart):
     out = []
     for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
         name = os.path.basename(d)
@@ -81,6 +151,8 @@ def pc_section():
         if prev:
             head += f". Gisteren {human(tot(prev[-1]))} totaal, gemiddeld {human(sum(map(tot, prev)) / len(prev))} per dag"
         out.append(head)
+        h, new_smart[name] = pc_health(name, d, old_smart.get(name, {}))
+        out += ["• " + x for x in h]
         try:
             apps = open(os.path.join(d, "apps.txt")).read().split("\n\n")[0].splitlines()[1:4]
             if apps: out.append("Top apps vandaag (down / up): " + ", ".join(a.strip() for a in apps))
@@ -90,8 +162,10 @@ def pc_section():
 
 
 def build(print_all):
-    try: old = json.load(open(STATE)).get("usage", {})
-    except (OSError, ValueError): old = {}
+    try: state = json.load(open(STATE))
+    except (OSError, ValueError): state = {}
+    old = state.get("usage", {})
+    old_smart, new_smart = state.get("smart", {}), {}
     new = usage_values()
     out = []
     g = [glucose_nl(l) for l in svc("librelinkup-monitor") if l.startswith(("last reading", "last 24h"))]
@@ -102,7 +176,7 @@ def build(print_all):
             d = f" ({v - old[k]:+.1f} sinds vorige digest)" if k in old else ""
             lines.append(f"• {k}: {v}% gebruikt{d}")
     if lines: out += ["📊 Gebruik"] + lines + [""]
-    pc = pc_section()
+    pc = pc_section(old_smart, new_smart)
     if pc: out += ["💻 PC"] + pc + [""]
     rt = svc("router-traffic")
     if "(top" in "".join(rt):
@@ -115,7 +189,7 @@ def build(print_all):
         out += [l for l in px[1:] if l not in down]
     pt = [l for l in svc("proxmox-traffic")]
     if pt: out += ["Netwerkverkeer:"] + pt
-    return "\n".join(out).strip(), new
+    return "\n".join(out).strip(), {"usage": new, "smart": new_smart}
 
 
 def send(text):
@@ -132,7 +206,7 @@ def main():
         print("WOULD SEND:\n" + text); return
     send("☀️ Dagoverzicht\n\n" + text)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    json.dump({"usage": new}, open(STATE, "w"))
+    json.dump(new, open(STATE, "w"))
 
 
 if __name__ == "__main__":
