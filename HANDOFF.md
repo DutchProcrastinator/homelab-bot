@@ -2,7 +2,7 @@
 
 ## Completed
 - Agenda: Dutch public holidays always included (+ Moederdag, Vaderdag, Sinterklaasavond), computed in `bin/calendar-agenda`.
-- Library: `/bibliotheek` (+ aliases), `/wathebikthuis` (`services/wathebikthuis.sh`, reads `thuis.json`), digest section "Bibliotheek" (reservations only on change, loans due <7 days always) in `bin/homelab-digest`.
+- Library: `/bibliotheek` (+ aliases), `/wathebikthuis` (`services/wathebikthuis.sh`, reads `thuis.json`), digest section "Bibliotheek" (reservations and loans due <7 days, each only on change) in `bin/homelab-digest`.
 - Bot passthrough `bib_run` in `bin/homelab-bot`: `/verleng`, `/zoek`, `/interesse`, `/verlanglijst`, `/boetes`, `/historie`, `/reserveer`, `/annuleer`, `/pauzeer`, `/ophaalplek`, `/controle`, `/bib <cmd>` (whitelist, argv only, no `--json/--notify/--quiet`; mutating commands allowed by user decision, noted in AGENTS.md).
 - Companion project `bibliotheekmb-reserveringen` (hourly timers incl. `thuis.json`, controle 08:00/17:00) is deployed on the LXC.
 
