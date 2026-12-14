@@ -1,18 +1,18 @@
 # HANDOFF.md
 
 ## Completed
-- Agenda: Dutch public holidays always included (+ Moederdag, Vaderdag, Sinterklaasavond), computed in `bin/calendar-agenda`.
-- Library: `/bibliotheek` (+ aliases), `/wathebikthuis` (`services/wathebikthuis.sh`, reads `thuis.json`), digest section "Bibliotheek" (reservations and loans due <7 days, each only on change) in `bin/homelab-digest`.
-- Bot passthrough `bib_run` in `bin/homelab-bot`: `/verleng`, `/zoek`, `/interesse`, `/verlanglijst`, `/boetes`, `/historie`, `/reserveer`, `/annuleer`, `/pauzeer`, `/ophaalplek`, `/controle`, `/bib <cmd>` (whitelist, argv only, no `--json/--notify/--quiet`; mutating commands allowed by user decision, noted in AGENTS.md).
-- Companion project `bibliotheekmb-reserveringen` (hourly timers incl. `thuis.json`, controle 08:00/17:00) is deployed on the LXC.
+- Digest: loans only on change, timer 20:00; deployed to the LXC and pushed (`651fb7f`).
+- Weather (`e2810dd`): `bin/weather.py` (Open-Meteo), `services/weer.sh` (`/weer`), digest section "Weer morgen", `bin/homelab-forecast morning|afternoon` + `systemd/homelab-forecast@.service` and two timers (Mon-Fri 07:15 / 15:30, forecast + live commute traffic from `/opt/commute-notifier`). `bin/deploy` enables the timers.
+- Place rule: PC stats fresh (<15 min) = Home, else Work; tomorrow by weekday (Mon-Fri Work). Other place shown as one line.
 
 ## Current State
-- Clean tree on `main`, pushed, deployed. Tested via scripts on the LXC, not through Telegram.
-- User is waiting for today's digest (first with Agenda + Bibliotheek sections); real loans untested (nothing on loan, `/verleng` only dry-run).
+- Clean tree on `main`, pushed, deployed to the LXC. Timers active (first run tomorrow 07:15).
+- Weather and forecast tested via `--print` on the LXC, not yet seen in Telegram.
+- Traffic block can be long when many road closures are near the route (possible trim to on-route only).
 - data2 share at ~97% used (digest only).
 
 ## Next Step
-- Check the digest in Telegram and try `/agenda`, `/wathebikthuis`, `/verleng --dry-run`.
+- Check tomorrow's 07:15 message and `/weer` in Telegram; confirm the tomorrow-location rule suits the user.
 - Add Grok as fourth LLM backend: `_grok` in `bin/llm.py`, `BACKENDS` in `bin/homelab-bot`; user installs + logs in on the LXC.
 - Then per-service stats: AdGuard, Sonarr/Radarr, Plex (API keys in `bot.env`).
-- Files: `bin/llm.py`, `bin/homelab-bot`, `bin/homelab-digest`.
+- Files: `bin/llm.py`, `bin/homelab-bot`, `bin/homelab-forecast`.
