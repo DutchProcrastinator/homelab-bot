@@ -92,7 +92,5 @@ for fn in files:
     gi = sl.get("git") or {}
     for r in gi.get("needs_attention") or []: print(f"Git {r['repo']} ({r['branch']}): {r['uncommitted_files']} wijzigingen, {r['unpushed_commits']} unpushed")
     sy = sl.get("system") or {}
-    if sy:
-        print(f"Journal errors: {sy.get('journal_errors_1h')} (1u), {sy.get('journal_errors_24h')} (24u); firewall {sy.get('firewall')}; boot duurde {f(sy.get('boot_seconds'), '{:.0f}', 's')}")
-        for x in (sy.get("journal_top_24h") or [])[:3]: print(f"  {x['count']}× {x['msg']}")
+    if sy: print(f"Firewall {sy.get('firewall')}; boot duurde {f(sy.get('boot_seconds'), '{:.0f}', 's')} (journal-fouten: alleen in /pc-ai en de digest, als ze belangrijk zijn)")
 PY
