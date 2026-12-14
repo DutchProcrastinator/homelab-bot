@@ -46,7 +46,7 @@ def services():
 
 
 def service_output(name):
-    return run(["bash", os.path.join(SERVICES, name + ".sh")])
+    return run(["bash", os.path.join(SERVICES, name + ".sh")], timeout=90)
 
 
 def system_status():
