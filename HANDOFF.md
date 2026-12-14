@@ -1,23 +1,19 @@
 # HANDOFF.md
 
 ## Completed
-- Bot on LXC (`@grawlhomelabbot`): commands, keyword/Claude-routed free text over `services/*.sh`, alerts timer, router collector.
-- Lean Claude calls (`--tools "" --system-prompt`): ~20k -> ~600 tokens/call, ~3 s answers (`bin/homelab-bot`).
-- 5-min conversation memory for follow-ups (3 exchanges, RAM only, lost on restart).
-- New services: `homelab-bot-usage.sh` (bot token use), `commute-notifier.sh` (LIVE route/traffic/closures both ways via `commute.py --print`; needs HOME_ADDRESS/WORK_ADDRESS in `/opt/commute-notifier/commute.env`, added).
-- Keyword clashes fixed (`tokens` -> bot usage, `verkeer` -> `netwerkverkeer` for router).
-- `commute-notifier` repo: `--print` + alternative routes. Both usage trackers: per-machine token panels (`machines/<name>/` dirs on the LXC).
-- `pc/sync-usage-to-lxc` + `usage-sync.timer` (user timer, 15 min) copy this PC's token stats to the LXC.
-- Tested via the real handler with Telegram stubbed, not through Telegram itself.
-
-- Daily digest: `bin/homelab-digest` + timer (12:00), `/vandaag` on demand. Sections: glucose, usage (only if changed), PC traffic (uploaded every 5 min by pc-bot `vnstat-upload` to `/var/lib/homelab-bot/pc/<host>/`), router top 5, Proxmox (guests down, uptime, kernel, host+client traffic from the `proxmox-collect` DB via `proxmox-traffic.sh`). `/stand`+`/status` removed (Proxmox/Kuma cover it).
-- Proxmox: read-only API token `homelab-bot@pve!bot` (PVEAuditor, privsep 0) in `bot.env` as PVE_API/PVE_TOKEN. Uptime Kuma handles long-down alerts; no Proxmox alerts in `homelab-alerts`.
+- Bot on LXC (`@grawlhomelabbot`): Dutch commands (`ALIASES` in `bin/homelab-bot`: /vandaag, /glucose, /claude, /agy, /netwerk, /diensten, /hulp), Claude-routed free text over `services/*.sh`, alerts timer, 5-min conversation memory.
+- Daily digest `bin/homelab-digest` + `homelab-digest.timer` (12:00), `/vandaag` on demand. Sections: glucose, weekly Claude/Antigravity usage (only if changed), PC traffic, router top 5, Proxmox (guests down, uptime, kernel, host + top clients traffic).
+- Proxmox via read-only API token `homelab-bot@pve!bot` (PVEAuditor) in `bot.env` (PVE_API/PVE_TOKEN). Services `proxmox.sh`, `proxmox-traffic.sh`, `antigravity-usage.sh`.
+- `bin/proxmox-collect` + timer (5 min) -> `/var/lib/homelab-bot/proxmox-traffic.db` (per-minute, history starts 2026-12-14).
+- pc-bot (separate repo) now runs `vnstat-upload` every 5 min to `/var/lib/homelab-bot/pc/<host>/`; its daily 23:59 Claude summary is disabled.
+- `/stand` and `/status` removed (Proxmox/Uptime Kuma cover it). Tested via the handler with Telegram stubbed; no real digest sent yet.
 
 ## Current State
-- Clean tree on `main`, pushed. All LXC services active.
-- User timer only runs while logged in. Antigravity dashboard logs a harmless "IDE brain dir not found" on the LXC.
+- Clean tree on `main`, pushed (pc-bot too). All LXC services/timers active.
+- User timers only run while logged in. Antigravity dashboard logs a harmless "IDE brain dir not found" on the LXC.
+- Proxmox "gisteren"/7-day average appear once full days of data exist.
 
 ## Next Step
-- Watch the first real digest (12:00). Ideas to add: router traffic of the day, disk/service health line.
-- More services only if new things get installed on the LXC (uptime-kuma, qbittorrent are not there).
-- Files: `bin/homelab-bot`, `services/`, `bin/homelab-alerts`.
+- Review the new stats pc-bot uploaded (PC section in `/vandaag`; data in `/var/lib/homelab-bot/pc/fedora/`) and check the first real 12:00 digest.
+- Then add per-service stats one at a time: AdGuard, then Sonarr/Radarr, then Plex (each needs an API key in `bot.env`).
+- Files: `bin/homelab-digest`, `services/`, `bin/homelab-bot`.
