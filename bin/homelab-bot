@@ -158,6 +158,66 @@ ALIASES = {"/hulp": "/help", "/vandaag": "/digest", "/overzicht": "/digest", "/d
 
 
 BACKENDS = ("codex", "claude", "agy")
+CAL_FILE = os.environ.get("CALENDARS_FILE", "/etc/homelab-bot/calendars.json")
+
+
+def cal_load():
+    try:
+        with open(CAL_FILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def cal_save(cals):
+    tmp = CAL_FILE + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(cals, f, indent=1)
+    os.replace(tmp, CAL_FILE)
+
+
+def add_calendar(text):
+    """/add-calendar <ics-url> [naam]: validate the feed, store it (the URL is a secret, never echoed)."""
+    parts = text.split(None, 2)
+    if len(parts) < 2:
+        return "Gebruik: /add-calendar <ics-url> [naam]"
+    url = parts[1]
+    if not re.match(r"^https://[^\s]+$", url):
+        return "Alleen https-URL's naar een .ics-feed."
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "homelab-bot"}), timeout=30) as r:
+            body = r.read(5_000_001).decode("utf-8", "replace")
+    except Exception as e:
+        return f"Kon de agenda niet ophalen ({type(e).__name__}); URL niet opgeslagen."
+    if len(body) > 5_000_000 or "BEGIN:VCALENDAR" not in body:
+        return "Dat is geen (geldige) iCalendar-feed; URL niet opgeslagen."
+    events = body.count("BEGIN:VEVENT")
+    m = re.search(r"^X-WR-CALNAME[^:]*:(.+)$", body, re.M)
+    raw = parts[2] if len(parts) > 2 else (m.group(1).strip() if m else "agenda")
+    cals = cal_load()
+    name = re.sub(r"[^a-z0-9]+", "-", raw.lower()).strip("-") or "agenda"
+    base, i = name, 2
+    while name in cals and cals[name] != url:
+        name, i = f"{base}-{i}", i + 1
+    cals[name] = url
+    cal_save(cals)
+    return f"Agenda '{name}' gekoppeld ({events} afspraken gevonden). Je bericht met de URL heb ik verwijderd."
+
+
+def list_calendars():
+    cals = cal_load()
+    return "Gekoppelde agenda's:\n" + "\n".join(f"- {n}" for n in sorted(cals)) if cals else "Geen agenda's gekoppeld. Gebruik /add-calendar <ics-url> [naam]"
+
+
+def remove_calendar(text):
+    parts = text.split(None, 1)
+    cals = cal_load()
+    if len(parts) < 2 or parts[1].strip() not in cals:
+        return "Gebruik: /remove-calendar <naam>\n" + list_calendars()
+    del cals[parts[1].strip()]
+    cal_save(cals)
+    return f"Agenda '{parts[1].strip()}' verwijderd."
 
 
 def handle(text):
@@ -169,11 +229,17 @@ def handle(text):
         if base and ALIASES.get(base, base) in ("/digest", "/pc-ai", "/pc_ai", "/pcai", "/vraag"):
             cmd, backend = ALIASES.get(base, base), b
     env = {**os.environ, "LLM_ORDER": backend} if backend else None
+    if cmd == "/add-calendar":
+        return add_calendar(text)
+    if cmd == "/calendars":
+        return list_calendars()
+    if cmd == "/remove-calendar":
+        return remove_calendar(text)
     if cmd == "/vraag":
         q = text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else ""
         return (ask_llm(q, order=backend) if q else "Gebruik: /vraag[-codex|-claude|-agy] <vraag>")
     if cmd in ("/start", "/help"):
-        return "Commando's: /vandaag (overzicht), /glucose, /claude, /agy, /pc, /pc-ai (samenvatting), /proxmox, /netwerk, /diensten (alle services), of /<service> (ruwe output). Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy (bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
+        return "Commando's: /vandaag (overzicht), /glucose, /claude, /agy, /pc, /pc-ai (samenvatting), /proxmox, /netwerk, /add-calendar <ics-url> [naam], /calendars, /remove-calendar <naam>, /diensten (alle services), of /<service> (ruwe output). Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy (bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
     if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):
         return run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "homelab-digest"), "--print"], timeout=120, env=env)
     if cmd in ("/pc-ai", "/pc_ai", "/pcai"):
@@ -203,6 +269,11 @@ def main():
                 try:
                     with Typing():
                         reply = handle(m["text"])
+                    if m["text"].lower().startswith("/add-calendar"):
+                        try:  # the message holds a secret URL: remove it from the chat
+                            call("deleteMessage", chat_id=CHAT_ID, message_id=m["message_id"])
+                        except Exception:
+                            reply += "\n(Verwijder je bericht met de URL zelf: dat kon ik niet.)"
                     send(reply)
                 except Exception as e:  # keep the loop alive
                     send(f"Fout: {e}")
