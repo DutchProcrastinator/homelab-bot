@@ -4,7 +4,7 @@
 Bootstrap: minimal listener that answers one fixed command on the LXC.
 
 ## Immediate Next Steps
-0. `services/agenda.sh`: read the linked calendars (upcoming events, RRULE handling) for `/agenda`, digest and free text.
+0. Optional: agenda section (today/tomorrow) in the daily digest.
 1. User tests free-text questions in Telegram (`@grawlhomelabbot`), e.g. 'hoe is mijn glucose?'.
 3. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
@@ -13,6 +13,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-14] `/agenda` (`services/agenda.sh` + `bin/calendar-agenda`): next 7 days from all linked calendars; RRULE/EXDATE/RDATE/RECURRENCE-ID, all-day and multi-day, local tz Europe/Amsterdam. Tested with a synthetic ICS and the real feeds on the LXC; also reachable by free text (keywords agenda, afspraak, kalender).
 - [2026-12-14] `/add-calendar <ics-url> [naam]`, `/calendars`, `/remove-calendar <naam>`: feed validated, stored in `/etc/homelab-bot/calendars.json` (600, URLs are secrets, never echoed), user's message deleted after. Not yet read by any service.
 - [2026-12-14] `bin/llm.py` shared backend (codex, claude, agy) for `/pc-ai`, digest, journal judgment and free-text answers; tightened prompts; fallback chain tested on the LXC by breaking binaries.
 - [2026-12-14] PC health from pc-bot `stats.json`: `bin/pc-collect` history, digest PC section (SMART changes, CPU/GPU load, backup, SMB/cloud space, Claude-judged journal errors), manual digest summarized by `claude -p`, `/stats-pc` (raw, totals per section), `/pc-ai`, AI Verbruik with 5h + remaining; Proxmox updates listed and host on unattended-upgrades.

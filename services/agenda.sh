@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# desc: Calendar/agenda: upcoming appointments (afspraken) for the next 7 days from the calendars linked via /add-calendar, grouped per day with times, titles and locations.
+# keywords: agenda, afspraak, afspraken, kalender, planning, wat staat er gepland
+set -euo pipefail
+exec python3 "$(dirname "$(readlink -f "$0")")/../bin/calendar-agenda" "$@"
