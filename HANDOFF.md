@@ -1,6 +1,7 @@
 # HANDOFF.md
 
 ## Completed
+- LLM backends: `bin/llm.py` tries codex, then claude, then agy (`LLM_ORDER`); used by `/pc-ai`, journal judgment, free-text answers; routing stays on `claude,agy`. Benchmarked first, tightened prompts. Codex installed + logged in on the LXC (`~/.local/bin`, not on PATH; found via the module).
 - PC data from pc-bot (`stats.json` schema 2, SMB + cloud blocks): `bin/pc-collect` + timer (history in `pc-history.db`), digest PC section (SMART increases vs previous digest, 24h CPU/GPU, backup, share/cloud space, updates, git, journal errors judged by Claude), `services/stats-pc.sh` (`/stats-pc`, totals per section), `/pc-ai` (`homelab-digest --pc-ai`).
 - Manual digest (`/vandaag`) summarizes PC stats via `claude -p` (static bullets as fallback); scheduled 12:00 digest stays static. "AI Verbruik" now has the 5-hour limit with reset time and remaining %.
 - Alerts: SMART failed, failed units, backup, share <50 GiB/2%, mount or cloud drive unhealthy.
