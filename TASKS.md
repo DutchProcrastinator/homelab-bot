@@ -7,12 +7,12 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 1. User tests free-text questions in Telegram (`@grawlhomelabbot`), e.g. 'hoe is mijn glucose?'.
 3. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
-- [2026-12-14] `bin/llm.py` shared backend (codex, claude, agy) for `/pc-ai`, digest, journal judgment and free-text answers; tightened prompts; fallback chain tested on the LXC by breaking binaries.
 
 ## Active Bugs / Blockers
 - None.
 
 ## Recently Completed
+- [2026-12-14] `bin/llm.py` shared backend (codex, claude, agy) for `/pc-ai`, digest, journal judgment and free-text answers; tightened prompts; fallback chain tested on the LXC by breaking binaries.
 - [2026-12-14] PC health from pc-bot `stats.json`: `bin/pc-collect` history, digest PC section (SMART changes, CPU/GPU load, backup, SMB/cloud space, Claude-judged journal errors), manual digest summarized by `claude -p`, `/stats-pc` (raw, totals per section), `/pc-ai`, AI Verbruik with 5h + remaining; Proxmox updates listed and host on unattended-upgrades.
 - [2026-12-14] Typing indicator while answering; keyword fast path (`# keywords:` header in services) skips the routing call.
 - [2026-12-14] Free text is routed by Claude: step 1 picks relevant services from the `# desc:` headers in `services/*.sh`, step 2 answers from their output. Added `services/claude-usage.sh`. Tested on the LXC with glucose, usage and an off-topic question.
