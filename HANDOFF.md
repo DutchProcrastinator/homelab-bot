@@ -1,20 +1,20 @@
 # HANDOFF.md
 
 ## Completed
-- Project scaffolded; split from pc-bot (renamed from telegram-notify). Public repo `DutchProcrastinator/homelab-bot`.
-- `bin/homelab-bot` (Telegram long-poll listener, chat-ID allowlist, `/status`, `/services`, `/<service>`) running on the LXC as `@your_homelab_bot`.
-- Free text routed by Claude (keyword fast path, else a routing call) over `services/{librelinkup-monitor,claude-usage,router-traffic}.sh`; typing indicator.
-- `bin/homelab-alerts` + 5-min timer (disk, services, failed units, router stall; 2 consecutive failures to alert).
-- Router collector moved here from pc-bot; deployed with `bin/deploy` to `/opt/homelab-bot`.
+- Bot on LXC (`@your_homelab_bot`): commands, keyword/Claude-routed free text over `services/*.sh`, alerts timer, router collector.
+- Lean Claude calls (`--tools "" --system-prompt`): ~20k -> ~600 tokens/call, ~3 s answers (`bin/homelab-bot`).
+- 5-min conversation memory for follow-ups (3 exchanges, RAM only, lost on restart).
+- New services: `homelab-bot-usage.sh` (bot token use), `commute-notifier.sh` (LIVE route/traffic/closures both ways via `commute.py --print`; needs HOME_ADDRESS/WORK_ADDRESS in `/opt/commute-notifier/commute.env`, added).
+- Keyword clashes fixed (`tokens` -> bot usage, `verkeer` -> `netwerkverkeer` for router).
+- `commute-notifier` repo: `--print` + alternative routes. Both usage trackers: per-machine token panels (`machines/<name>/` dirs on the LXC).
+- `pc/sync-usage-to-lxc` + `usage-sync.timer` (user timer, 15 min) copy this PC's token stats to the LXC.
+- Tested via the real handler with Telegram stubbed, not through Telegram itself.
 
 ## Current State
-- Clean tree on `main`, pushed. All services active on the LXC (`root@192.168.0.42`); env in `/etc/homelab-bot/{bot,router}.env`.
-- User confirmed `/status` and free-text answers work ("basic and a bit slow").
-- Bot token was shared in chat; consider `/revoke` in BotFather and update `bot.env`.
+- Clean tree on `main`, pushed. All LXC services active.
+- User timer only runs while logged in. Antigravity dashboard logs a harmless "IDE brain dir not found" on the LXC.
 
 ## Next Step
-- Done this session: Idea A (lean claude calls) and Idea B (`services/homelab-bot-usage.sh`), both deployed.
-- Conversation memory: last 3 Q/A pairs (+ picked services) kept in RAM, dropped after 5 min idle (matches the cache TTL). Lost on restart.
-- Commute: `services/commute-notifier.sh` runs `/opt/commute-notifier/commute.py <dir> --print` live (both directions, alternatives, closures). Needs HOME_ADDRESS/WORK_ADDRESS in `/opt/commute-notifier/commute.env` on the LXC (added). Router keyword `verkeer` renamed `netwerkverkeer` to avoid clash.
-- PC usage sync: `pc/sync-usage-to-lxc` + user timer `usage-sync.timer` (every 15 min, installed in ~/.config/systemd/user) copy this PC token stats to the LXC `machines/<hostname>/` folders; the Claude/AGY dashboards show a panel per machine.
-- Remaining: daily digest; more services if new things get installed on the LXC (uptime-kuma, qbittorrent are not there).
+- Daily digest (ask user what it should contain and when).
+- More services only if new things get installed on the LXC (uptime-kuma, qbittorrent are not there).
+- Files: `bin/homelab-bot`, `services/`, `bin/homelab-alerts`.
