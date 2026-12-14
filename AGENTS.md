@@ -18,6 +18,7 @@ Always-on Telegram bot for the homelab. Runs on the Proxmox LXC (`root@192.168.0
 - `bin/llm.py` `llm()`: tries codex (ChatGPT login), then claude (`claude -p --tools "" --system-prompt <short>`, ~600 tokens vs ~20k), then agy as redundancy; first non-empty answer wins, "" if all fail. `LLM_ORDER` overrides. Routing uses `claude,agy` only. Each call is a fresh session. Follow-ups work via an in-RAM history (3 exchanges, expires after 5 min idle).
 - Keyword clashes between services matter: a keyword hit skips routing, so keep keywords distinct (e.g. `netwerkverkeer` = router, `route`/`file` = commute).
 - `pc/`: runs on the PC, not the LXC (`sync-usage-to-lxc` + user timer copy token stats to the LXC dashboards).
+- Library: `services/bibliotheek.sh` + `wathebikthuis.sh` read JSON written hourly by the separate `bibliotheekmb-reserveringen` project (`/opt/bibliotheekmb`). `bib_run` in `bin/homelab-bot` passes whitelisted CLI commands through (`/verleng`, `/zoek`, ...).
 - `bin/homelab-alerts` + `systemd/homelab-alerts.timer`: alerts on state change only. `bin/deploy` rsyncs to `/opt/homelab-bot` on the LXC.
 - Proxmox host (`192.168.0.59`) is off-limits unless the user gives explicit permission. Its updater logs are readable on the LXC at `/mnt/pve-update-logs` (ro mount) via `services/pve-updates.sh`.
 
