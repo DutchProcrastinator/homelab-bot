@@ -36,14 +36,17 @@ def agenda_section():
 
 
 def biblio_section(old_sig):
-    """Library: reservations only when changed since the last digest; loans due within a week always. -> (lines, signature)."""
+    """Library: reservations and loans due within a week, each only when changed since the last digest. -> (lines, signature)."""
     out = []
+    try: old = json.loads(old_sig) if old_sig else {}
+    except ValueError: old = {}
+    if not isinstance(old, dict): old = {"r": old_sig}  # old format: reservations signature only
+    sig = dict(old)
     try: d = json.load(open(os.environ.get("BIBLIOTHEEK_JSON", "/var/lib/homelab-bot/bibliotheek.json")))
     except (OSError, ValueError): d = None
-    sig = old_sig
     if d:
-        sig = json.dumps([[x["title"], x["status"], x["queue_position"], x["ready"]] for x in d["items"]])
-        if sig != old_sig:
+        sig["r"] = json.dumps([[x["title"], x["status"], x["queue_position"], x["ready"]] for x in d["items"]])
+        if sig["r"] != old.get("r"):
             out.append(f"Reserveringen: {d['total']} ({d['ready']} klaar om af te halen)")
             for x in d["items"]:
                 pos = f", plek {x['queue_position']}" if x["queue_position"] and not x["ready"] else ""
@@ -51,8 +54,10 @@ def biblio_section(old_sig):
     r = subprocess.run(["bash", os.path.join(SERVICES, "wathebikthuis.sh")], capture_output=True, text=True, timeout=30,
                        env={**os.environ, "WATHEBIKTHUIS_SOON": "1"})
     soon = [l for l in r.stdout.splitlines() if l.startswith("- ")]
-    if soon: out += ["Binnen een week terug:"] + [l.replace("- ", "• ", 1) for l in soon]
-    return out, sig
+    # signature on title + due date, so the daily countdown alone is not a change
+    sig["l"] = json.dumps([re.sub(r" \(.*?\): .*?\(tot ", " | ", l)[2:].split(")")[0] for l in soon])
+    if soon and sig["l"] != old.get("l"): out += ["Binnen een week terug:"] + [l.replace("- ", "• ", 1) for l in soon]
+    return out, json.dumps(sig)
 
 
 def last_row(path):
