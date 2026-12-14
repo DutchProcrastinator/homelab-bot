@@ -13,6 +13,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-14] Weather: `bin/weather.py` (Open-Meteo, no key), `/weer` (`services/weer.sh`), digest section "Weer morgen", `bin/homelab-forecast` + timers Mon-Fri 07:15 (rain/temp + live traffic to work) and 15:30 (traffic home). Place: PC online = Loon op Zand, off = Tilburg; tomorrow by weekday (Mon-Fri Tilburg). Tested on the LXC with --print, not yet seen in Telegram.
 - [2026-12-14] `services/bibliotheek.sh`: reads `/var/lib/homelab-bot/bibliotheek.json`, written hourly by the separate project bibliotheekmb-reserveringen (`/opt/bibliotheekmb`, timer `bibliotheekmb.timer`, own Telegram message on changes using bot.env). Tested on the LXC.
 - [2026-12-14] Digest "📅 Agenda" section (today + tomorrow, only when calendars are linked). Fixed digest crash when the PC backup `age_s` is null.
 - [2026-12-14] `/agenda` (`services/agenda.sh` + `bin/calendar-agenda`): next 7 days from all linked calendars; RRULE/EXDATE/RDATE/RECURRENCE-ID, all-day and multi-day, local tz Europe/Amsterdam. Tested with a synthetic ICS and the real feeds on the LXC; also reachable by free text (keywords agenda, afspraak, kalender).

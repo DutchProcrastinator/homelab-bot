@@ -15,6 +15,7 @@ AGY = os.environ.get("AGY_USAGE_DATA", "/opt/antigravity-usage-tracker/data/usag
 PC_DIR = os.environ.get("PC_DIR", "/var/lib/homelab-bot/pc")
 PC_DB = os.environ.get("PC_HISTORY_DB", "/var/lib/homelab-bot/pc-history.db")
 from llm import llm
+import weather
 
 RESETS = {}
 MIN_DELTA = 0.5  # percentage points
@@ -287,6 +288,11 @@ def build(print_all):
     try: bib, bib_sig = biblio_section(state.get("bib"))
     except Exception: bib, bib_sig = [], state.get("bib")
     if bib: out += ["📚 Bibliotheek"] + bib + [""]
+    try:
+        tm = datetime.date.today() + datetime.timedelta(days=1)
+        wx = weather.report(weather.place_on(tm), tm, 6, 23, label=weather.DAYS[tm.weekday()])
+    except Exception: wx = []
+    if wx: out += ["🌦️ Weer morgen"] + wx + [""]
     pc = pc_section(old_smart, new_smart, ai=print_all)
     if pc: out += ["💻 PC"] + pc + [""]
     rt = svc("router-traffic")
