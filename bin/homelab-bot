@@ -152,10 +152,16 @@ class Typing:
         self.stop.set()
 
 
+ALIASES = {"/hulp": "/help", "/vandaag": "/digest", "/overzicht": "/digest", "/stand": "/status",
+           "/diensten": "/services", "/glucose": "/librelinkup-monitor", "/claude": "/claude-usage",
+           "/agy": "/antigravity-usage", "/netwerk": "/router-traffic"}
+
+
 def handle(text):
     cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
+    cmd = ALIASES.get(cmd, cmd)
     if cmd in ("/start", "/help"):
-        return "Commando's: /status, /digest, /services, /<service> (ruwe output). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
+        return "Commando's: /vandaag (overzicht), /stand (LXC-status), /glucose, /claude, /agy, /proxmox, /netwerk, /diensten (alle services), of /<service> (ruwe output). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
     if cmd == "/status":
         return system_status()
     if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):
@@ -165,7 +171,7 @@ def handle(text):
     if cmd and cmd[1:] in services():
         return service_output(cmd[1:])
     if cmd:
-        return "Onbekend commando, zie /help"
+        return "Onbekend commando, zie /hulp"
     return ask_claude(text)
 
 

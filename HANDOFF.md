@@ -10,7 +10,7 @@
 - `pc/sync-usage-to-lxc` + `usage-sync.timer` (user timer, 15 min) copy this PC's token stats to the LXC.
 - Tested via the real handler with Telegram stubbed, not through Telegram itself.
 
-- Daily digest: `bin/homelab-digest` + `homelab-digest.timer` (12:00, usage lines only if changed >=0.5pt), `/digest` or free text 'digest' shows all. New services `proxmox.sh`, `antigravity-usage.sh`.
+- Daily digest: `bin/homelab-digest` + `homelab-digest.timer` (12:00, usage lines only if changed >=0.5pt), `/vandaag` (alias `/digest`) or free text 'digest' shows all. New services `proxmox.sh`, `antigravity-usage.sh`.
 - Proxmox: read-only API token `homelab-bot@pve!bot` (PVEAuditor, privsep 0) in `bot.env` as PVE_API/PVE_TOKEN. Uptime Kuma handles long-down alerts; no Proxmox alerts in `homelab-alerts`.
 
 ## Current State
