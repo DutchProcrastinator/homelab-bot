@@ -259,6 +259,9 @@ def build(print_all):
         out += [l for l in px[1:] if l not in down]
     pt = [l for l in svc("proxmox-traffic")]
     if pt: out += ["Netwerkverkeer:"] + pt
+    pu = subprocess.run(["bash", os.path.join(SERVICES, "pve-updates.sh")], capture_output=True, text=True, timeout=30,
+                        env={**os.environ, "PVE_UPDATES_BRIEF": "1"}).stdout.strip()
+    if pu: out += ["", "🔄 Updates (laatste 26u)", pu]
     return "\n".join(out).strip(), {"usage": new, "smart": new_smart}
 
 

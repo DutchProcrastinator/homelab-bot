@@ -9,7 +9,7 @@ Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmo
 - Free text is routed by Claude: it first picks the relevant services from their `# desc:` line, then answers from their output.
 - Plugin-style `services/<name>.sh` scripts that print plain-text stats.
 - `bin/homelab-alerts` + systemd timer (every 5 min): alerts on high disk use, inactive services, failed units and a stalled router collector, only when the state changes.
-- `bin/homelab-digest` + timer (daily 12:00, also `/vandaag`): glucose, PC traffic from pc-bot, router top devices, Proxmox traffic (own collector, `proxmox-collect`), Claude/Antigravity weekly usage (only if changed), Proxmox guests down. Needs `PVE_API` and `PVE_TOKEN` (read-only `PVEAuditor` API token) in `bot.env`.
+- `bin/homelab-digest` + timer (daily 12:00, also `/vandaag`): glucose, PC traffic from pc-bot, router top devices, Proxmox traffic (own collector, `proxmox-collect`), Claude/Antigravity weekly usage (only if changed), Proxmox guests down, host updater results (upgrades/failures, from the read-only log mount). Needs `PVE_API` and `PVE_TOKEN` (read-only `PVEAuditor` API token) in `bot.env`.
 - `bin/pc-collect` + timer (5 min): history of PC stats from pc-bot's `stats.json`; the digest PC section adds notable changes (SMART, high CPU/GPU, backup, updates, git).
 - `/stats-pc` (also `/pc`, `/pc_stats`): full live PC stats from `services/stats-pc.sh`, no Claude involved.
 - `/pc-ai` (also `/pc_ai`): Claude summary of the current PC stats on demand (`homelab-digest --pc-ai`).
