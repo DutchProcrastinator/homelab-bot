@@ -1,0 +1,6 @@
+[Unit]
+Description=Copy Claude/Antigravity token stats of this PC to the homelab LXC
+
+[Service]
+Type=oneshot
+ExecStart=%h/Documents/Projects/homelab-bot/pc/sync-usage-to-lxc
