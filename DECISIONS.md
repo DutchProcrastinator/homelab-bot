@@ -9,3 +9,7 @@
 [2026-12-14] Alerts message only on state change (with recovery notice), state kept in /var/lib/homelab-bot/alerts.json — avoids spamming every 5 minutes.
 [2026-12-14] Alerts need 2 consecutive failing runs (ALERT_CONFIRM) — deploys restart services and would otherwise trigger false alarms.
 [2026-12-14] Two-step free-text handling (Claude picks services from '# desc:' catalog, validated against real names, then answers) — keeps Claude away from tools/shell and costs two small Haiku calls.
+
+## Daily digest and Proxmox access
+- Proxmox is queried via the HTTPS API with a read-only `PVEAuditor` token (no SSH to the host). Token lives only in `/etc/homelab-bot/bot.env` on the LXC.
+- Digest content: glucose, Claude/Antigravity weekly usage (only when changed), Proxmox guests down. Not PC stats (PC is not always on, has its own recap) and not commute (own bot). Uptime Kuma, not this bot, alerts on long outages.

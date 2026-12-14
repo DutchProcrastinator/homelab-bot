@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Daily digest: glucose, Claude/Antigravity usage (only if changed), Proxmox guests down.
+
+Env: BOT_TOKEN, CHAT_ID, DIGEST_STATE (/var/lib/homelab-bot/digest.json).
+Flags: --print  print everything (usage always included), send nothing, keep state (used by /digest in the bot).
+       DIGEST_DRY=1  print what would be sent, keep state.
+"""
+import json, os, subprocess, sys, urllib.parse, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SERVICES = os.path.join(HERE, "..", "services")
+STATE = os.environ.get("DIGEST_STATE", "/var/lib/homelab-bot/digest.json")
+CLAUDE = os.environ.get("CLAUDE_USAGE_DATA", "/opt/claude-usage-tracker/data/claude_usage.jsonl")
+AGY = os.environ.get("AGY_USAGE_DATA", "/opt/antigravity-usage-tracker/data/usage.jsonl")
+MIN_DELTA = 0.5  # percentage points
+
+
+def svc(name):
+    r = subprocess.run(["bash", os.path.join(SERVICES, name + ".sh")], capture_output=True, text=True, timeout=60)
+    return r.stdout.splitlines()
+
+
+def last_row(path):
+    row = None
+    try:
+        for line in open(path):
+            try: row = json.loads(line)
+            except ValueError: pass
+    except OSError:
+        pass
+    return row
+
+
+def usage_values():
+    """{label: percent used} for Claude and Antigravity."""
+    v = {}
+    row = last_row(CLAUDE)
+    if row:
+        for k, label in (("seven_day", "Claude week"),):
+            w = row["usage"].get(k)
+            if w: v[label] = round(w["utilization_precise"], 1)
+    row = last_row(AGY)
+    if row:
+        for g in row["usage"]["command"]["data"]["groups"]:
+            for b in g["buckets"]:
+                if b["window"] == "weekly": v[f"Antigravity {g['name']} week"] = round(100 - b["remaining_fraction"] * 100, 1)
+    return v
+
+
+def build(print_all):
+    try: old = json.load(open(STATE)).get("usage", {})
+    except (OSError, ValueError): old = {}
+    new = usage_values()
+    out = []
+    g = [l for l in svc("librelinkup-monitor") if l.startswith(("last reading", "last 24h"))]
+    if g: out += ["🩸 Glucose"] + g + [""]
+    lines = []
+    for k, v in new.items():
+        if k not in old or abs(v - old[k]) >= MIN_DELTA or print_all:
+            d = f" ({v - old[k]:+.1f} sinds vorige digest)" if k in old else ""
+            lines.append(f"{k}: {v}% gebruikt{d}")
+    if lines: out += ["📊 Gebruik"] + lines + [""]
+    px = svc("proxmox")
+    down = [l for l in px if l.startswith(("DOWN", "Proxmox API"))]
+    out += ["🖥️ Proxmox", px[0] if px else "geen data"] + down
+    if print_all:
+        out += [l for l in px[1:] if l not in down]
+    return "\n".join(out).strip(), new
+
+
+def send(text):
+    api = os.environ.get("TG_API", "https://api.telegram.org") + f"/bot{os.environ['BOT_TOKEN']}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
+    urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+
+
+def main():
+    if "--print" in sys.argv:
+        print(build(True)[0]); return
+    text, new = build(False)
+    if os.environ.get("DIGEST_DRY"):
+        print("WOULD SEND:\n" + text); return
+    send("☀️ Daily digest\n\n" + text)
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    json.dump({"usage": new}, open(STATE, "w"))
+
+
+if __name__ == "__main__":
+    main()

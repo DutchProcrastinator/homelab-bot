@@ -10,11 +10,14 @@
 - `pc/sync-usage-to-lxc` + `usage-sync.timer` (user timer, 15 min) copy this PC's token stats to the LXC.
 - Tested via the real handler with Telegram stubbed, not through Telegram itself.
 
+- Daily digest: `bin/homelab-digest` + `homelab-digest.timer` (12:00, usage lines only if changed >=0.5pt), `/digest` or free text 'digest' shows all. New services `proxmox.sh`, `antigravity-usage.sh`.
+- Proxmox: read-only API token `homelab-bot@pve!bot` (PVEAuditor, privsep 0) in `bot.env` as PVE_API/PVE_TOKEN. Uptime Kuma handles long-down alerts; no Proxmox alerts in `homelab-alerts`.
+
 ## Current State
 - Clean tree on `main`, pushed. All LXC services active.
 - User timer only runs while logged in. Antigravity dashboard logs a harmless "IDE brain dir not found" on the LXC.
 
 ## Next Step
-- Daily digest (ask user what it should contain and when).
+- Watch the first real digest (12:00). Ideas to add: router traffic of the day, disk/service health line.
 - More services only if new things get installed on the LXC (uptime-kuma, qbittorrent are not there).
 - Files: `bin/homelab-bot`, `services/`, `bin/homelab-alerts`.

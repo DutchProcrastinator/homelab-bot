@@ -9,6 +9,7 @@ Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmo
 - Free text is routed by Claude: it first picks the relevant services from their `# desc:` line, then answers from their output.
 - Plugin-style `services/<name>.sh` scripts that print plain-text stats.
 - `bin/homelab-alerts` + systemd timer (every 5 min): alerts on high disk use, inactive services, failed units and a stalled router collector, only when the state changes.
+- `bin/homelab-digest` + timer (daily 12:00, also `/digest`): glucose, Claude/Antigravity weekly usage (only if changed), Proxmox guests down. Needs `PVE_API` and `PVE_TOKEN` (read-only `PVEAuditor` API token) in `bot.env`.
 - Router per-device traffic collector (`bin/router-traffic-*`, polls the TP-Link router every 5 min; env in `/etc/homelab-bot/router.env`; needs `python3 -m venv /opt/homelab-bot/venv && /opt/homelab-bot/venv/bin/pip install tplinkrouterc6u` once).
 
 ## Stack

@@ -155,9 +155,11 @@ class Typing:
 def handle(text):
     cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
     if cmd in ("/start", "/help"):
-        return "Commando's: /status, /services, /<service> (ruwe output). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
+        return "Commando's: /status, /digest, /services, /<service> (ruwe output). Of stel gewoon een vraag, bv. 'geef me een samenvatting van librelinkup-monitor'."
     if cmd == "/status":
         return system_status()
+    if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):
+        return run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "homelab-digest"), "--print"], timeout=90)
     if cmd == "/services":
         return "\n".join(services()) or "geen services"
     if cmd and cmd[1:] in services():

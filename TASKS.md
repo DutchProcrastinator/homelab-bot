@@ -5,7 +5,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 
 ## Immediate Next Steps
 1. User tests free-text questions in Telegram (`@your_homelab_bot`), e.g. 'hoe is mijn glucose?'.
-3. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), daily digest message, alert on LibreLink glucose data gaps.
+3. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
 ## Active Bugs / Blockers
 - None.
@@ -14,6 +14,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - [2026-12-14] Typing indicator while answering; keyword fast path (`# keywords:` header in services) skips the routing call.
 - [2026-12-14] Free text is routed by Claude: step 1 picks relevant services from the `# desc:` headers in `services/*.sh`, step 2 answers from their output. Added `services/claude-usage.sh`. Tested on the LXC with glucose, usage and an off-topic question.
 - [2026-12-14] Scheduled alerts: `bin/homelab-alerts` + `homelab-alerts.timer` (every 5 min; disk, service state, failed units, router collector staleness; messages only on change, with recovery notice). Dry-run tested; enabled on the LXC.
+- [2026-12-14] Daily digest: `bin/homelab-digest` + `homelab-digest.timer` (12:00), `/digest` on demand; `proxmox.sh` (read-only API token) and `antigravity-usage.sh` services.
 - [2026-12-14] `/status` round-trip confirmed by user in Telegram.
 - [2026-12-14] Router collector moved here (`bin/router-traffic-*`, `systemd/router-traffic-collect.service`, `services/router-traffic.sh`), running from /opt/homelab-bot with its own venv; DB kept at /root/.local/share/router-traffic.
 - [2026-12-14] Short-term conversation memory (5-min idle expiry, last 3 exchanges) for follow-up questions.
