@@ -10,7 +10,6 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
    - Samsung Health: DONE via HA companion app (Health Connect sensors `sensor.sm_s948b_*`), see `services/samsung-health.sh`. Heart rate and sleep sensors stay unknown until Samsung Health writes them to Health Connect (watch sync / after a night's sleep); verify.
    - Heronite (play stats). Game launcher on the PC, data in `~/.local/share/heronite/local_library/`: `sessions.json` (per game: startedAt/endedAt/elapsedSeconds), `library.json` (titles, large), `running.json`, `status-history.json`. Plan: `pc/` timer summarizes (hours per game, last 7 days, currently running) to a small JSON and copies it to the LXC like `sync-usage-to-lxc`. Never copy `~/.config/heronite/rclone.conf` (token).
    - PetKit feeder notification. Unofficial cloud API via community libs `pypetkitapi` (used by the HACS PetKit integration) or `petkitaio` (pip, async); login with a secondary PetKit account shared into the family, poll feeder state/feed log, notify on new feed or low food. Unofficial, can break. Credentials only in `/etc/homelab-bot/bot.env`.
-   - Install each service as a plugin so new ones are easy to create.
 4. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
 
@@ -18,6 +17,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-15] Plugin-style services: `# command:`/`# menu:`/`# alias:` headers generate the Telegram menu, `/hulp` and aliases. Commute imported (`services/commute.sh`, `bin/commute.py`); commute-notifier timers on the LXC removed (`/opt/commute-notifier` and the `commute-notifier` project left in place, now unused).
 - [2026-12-15] Telegram command menu: `MENU` in `bin/homelab-bot` is registered with `setMyCommands` at startup and also generates `/hulp`. Underscore forms (`/pc_ai`, `/add_calendar`) map to hyphens. New aliases `/gezondheid`, `/stappen`, `/slaap`, `/hartslag`, `/reistijd`, `/botgebruik`, `/updates`. New command: add it to `MENU`.
 - [2026-12-15] Samsung Health: `services/samsung-health.sh` reads HA REST (`HA_URL`, `HA_TOKEN` in bot.env); Gezondheid section in manual and morning digest. Steps and calories verified; heart rate and sleep not yet seen.
 - [2026-12-15] Heronite history collection: `pc/sync-heronite-to-lxc` (run by `usage-sync.service` via ExecStartPost, every 15 min) copies a small snapshot to `/var/lib/homelab-bot/pc/heronite/latest.json` and appends deduped ledgers `sessions.jsonl`, `status-changes.jsonl`, `achievements.jsonl` (one row per game per day) on the LXC. No tokens/configs copied. `services/heronite.sh` (`/games`: today/7-day playtime per game, running now, status changes, recent achievements) reads the ledgers.

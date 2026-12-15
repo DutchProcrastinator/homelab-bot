@@ -2,6 +2,9 @@
 # Read-only Samsung Health stats via Home Assistant (companion app, Health Connect sensors). Prints plain text.
 # desc: Samsung Health data from the phone (steps today, heart rate, resting heart rate, sleep, calories burned)
 # keywords: stappen, hartslag, slaap, geslapen, calorieën, calorieen, samsung health, gezondheid, verbrand
+# command: gezondheid
+# menu: Samsung Health: stappen, hartslag, slaap, calorieën
+# alias: stappen, slaap, hartslag
 set -euo pipefail
 envf="${BOT_ENV:-/etc/homelab-bot/bot.env}"
 if [ -z "${HA_URL:-}" ] || [ -z "${HA_TOKEN:-}" ]; then

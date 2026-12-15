@@ -153,22 +153,46 @@ class Typing:
         self.stop.set()
 
 
-ALIASES = {"/hulp": "/help", "/vandaag": "/digest", "/overzicht": "/digest", "/diensten": "/services", "/glucose": "/librelinkup-monitor", "/claude": "/claude-usage",
-           "/agy": "/antigravity-usage", "/netwerk": "/router-traffic", "/pc": "/stats-pc", "/stats_pc": "/stats-pc", "/pc_stats": "/stats-pc", "/pc-stats": "/stats-pc",
-           "/bibliotheek-reserveringen": "/bibliotheek", "/reserveringen": "/bibliotheek", "/bibliotheekmb": "/bibliotheek",
-           "/gezondheid": "/samsung-health", "/stappen": "/samsung-health", "/slaap": "/samsung-health", "/hartslag": "/samsung-health",
-           "/reistijd": "/commute-notifier", "/botgebruik": "/homelab-bot-usage", "/updates": "/pve-updates", "/games": "/heronite"}
+# Fixed aliases for built-in commands. Services declare their own command, menu text and aliases in `# command:`, `# menu:`
+# and `# alias:` header lines (see plugin_meta); drop in a services/<name>.sh and it appears in the menu and /hulp.
+ALIASES = {"/hulp": "/help", "/vandaag": "/digest", "/overzicht": "/digest", "/diensten": "/services"}
+
+
+def plugin_meta():
+    """[(command, menu text, [aliases], service)] from the `# command:` / `# menu:` / `# alias:` headers of services/*.sh."""
+    out = []
+    for name in services():
+        h = {}
+        try:
+            for line in open(os.path.join(SERVICES, name + ".sh")):
+                if not line.startswith("#"):
+                    if h: break
+                    continue
+                k, _, v = line[1:].partition(":")
+                if k.strip() in ("command", "menu", "alias"):
+                    h[k.strip()] = v.strip()
+        except OSError:
+            continue
+        if h.get("menu"):
+            cmd = (h.get("command") or name).replace("-", "_")
+            out.append((cmd, h["menu"], [a.strip() for a in h.get("alias", "").split(",") if a.strip()], name))
+    return out
+
+
+def plugin_aliases():
+    m = {}
+    for cmd, _, aliases, name in plugin_meta():
+        for a in [cmd, *aliases]:
+            m["/" + a] = "/" + name
+    return m
 
 
 # Telegram menu (setMyCommands, runs at startup) and /help. Telegram only allows [a-z0-9_], so hyphens are written as
-# underscores here; handle() maps "_" back to "-". Aliases above and /<service> commands stay usable but are not all listed.
-MENU = [
-    ("vandaag", "Dagoverzicht van alles"), ("gezondheid", "Samsung Health: stappen, hartslag, slaap, calorieën"),
-    ("glucose", "Glucose (LibreLinkUp)"), ("agenda", "Agenda"), ("weer", "Weerbericht"), ("reistijd", "Woon-werk reistijd en files"),
-    ("claude", "Claude-gebruikslimieten"), ("agy", "Antigravity-gebruik"), ("botgebruik", "Tokengebruik van deze bot"),
-    ("games", "Gespeelde games (speeltijd, status, achievements)"), ("pc", "PC-stats"), ("pc_ai", "AI-samenvatting van de PC"), ("proxmox", "Proxmox-status"), ("proxmox_traffic", "Proxmox-netwerkverkeer"),
-    ("updates", "Automatische updates (Proxmox)"), ("netwerk", "Routerverkeer"),
-    ("bibliotheek", "Bibliotheekreserveringen"), ("wathebikthuis", "Wat heb ik thuis geleend"), ("verleng", "Verleng boeken [--dry-run|--all|--days N]"),
+# underscores here; handle() maps "_" back to "-". Service entries are added from their headers (menu()).
+MENU_HEAD = [("vandaag", "Dagoverzicht van alles")]
+MENU_TAIL = [
+    ("pc_ai", "AI-samenvatting van de PC"),
+    ("verleng", "Verleng boeken [--dry-run|--all|--days N]"),
     ("zoek", "Zoek in de bibliotheek <onderwerp>"), ("interesse", "Bibliotheek: interesse"), ("verlanglijst", "Bibliotheek: verlanglijst"),
     ("boetes", "Bibliotheek: boetes"), ("historie", "Bibliotheek: historie"), ("reserveer", "Bibliotheek: reserveer"),
     ("annuleer", "Bibliotheek: annuleer"), ("pauzeer", "Bibliotheek: pauzeer"), ("ophaalplek", "Bibliotheek: ophaalplek"),
@@ -178,9 +202,13 @@ MENU = [
 ]
 
 
+def menu():
+    return MENU_HEAD + sorted((c, d) for c, d, _, _ in plugin_meta()) + MENU_TAIL
+
+
 def set_menu():
     try:
-        call("setMyCommands", commands=json.dumps([{"command": c, "description": d[:256]} for c, d in MENU]))
+        call("setMyCommands", commands=json.dumps([{"command": c, "description": d[:256]} for c, d in menu()]))
     except Exception as e:
         print(f"setMyCommands failed: {e!r}", flush=True)
 
@@ -271,7 +299,8 @@ def bib_run(sub, argline):
 
 def handle(text):
     cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
-    cmd = ALIASES.get(cmd) or ALIASES.get(cmd.replace("_", "-"), cmd.replace("_", "-"))
+    al = {**plugin_aliases(), **ALIASES}
+    cmd = al.get(cmd) or al.get(cmd.replace("_", "-"), cmd.replace("_", "-"))
     backend = None  # /pc-ai-codex, /vandaag-claude, /vraag-agy <vraag>: force one LLM backend (no fallback)
     for b in BACKENDS:
         base = cmd[:-len(b) - 1] if cmd.endswith("-" + b) else None
@@ -294,7 +323,7 @@ def handle(text):
         q = text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else ""
         return (ask_llm(q, order=backend) if q else "Gebruik: /vraag[-codex|-claude|-agy] <vraag>")
     if cmd in ("/start", "/help"):
-        return ("Commando's (tik / voor het menu):\n" + "\n".join(f"/{c} - {d}" for c, d in MENU)
+        return ("Commando's (tik / voor het menu):\n" + "\n".join(f"/{c} - {d}" for c, d in menu())
                 + "\n\nOok: /<service> voor ruwe uitvoer. Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy "
                 "(bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'hoeveel stappen heb ik gezet?'.")
     if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):

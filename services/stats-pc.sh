@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # desc: Full live stats of the main PC (from pc-bot): CPU, GPU, memory, disks, SMART, network, temperatures, backup, updates, git, sessions
 # keywords: stats-pc, pc-stats, pc stats, pc status, videokaart, processor, gpu, vram
+# command: pc
+# menu: PC-stats
+# alias: stats_pc, pc_stats, pc-stats
 set -euo pipefail
 PC_DIR="${PC_DIR:-/var/lib/homelab-bot/pc}"
 exec python3 - "$PC_DIR" <<'PY'

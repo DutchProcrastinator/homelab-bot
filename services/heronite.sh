@@ -2,6 +2,8 @@
 # Read-only game stats from Heronite play data synced from the PC (/var/lib/homelab-bot/pc/heronite). Prints plain text.
 # desc: Games played on the PC (Heronite): playtime per game today and this week, running now, status changes, achievements
 # keywords: games, gamen, gamed, gespeeld, speeltijd, heronite, achievements, trofee
+# command: games
+# menu: Gespeelde games (speeltijd, status, achievements)
 set -euo pipefail
 d="${HERONITE_DATA:-/var/lib/homelab-bot/pc/heronite}"
 [ -r "$d/sessions.jsonl" ] || { echo "no Heronite data yet (pc/sync-heronite-to-lxc not run)"; exit 0; }
