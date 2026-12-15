@@ -20,6 +20,7 @@ from llm import llm
 import weather
 
 RESETS = {}
+DAYS = ["ma", "di", "wo", "do", "vr", "za", "zo"]
 MIN_DELTA = 0.5  # percentage points
 
 
@@ -101,7 +102,7 @@ def usage_values():
             try:  # an already reset window has stale numbers
                 reset = datetime.datetime.fromisoformat(w["resets_at"]).astimezone()
                 if reset < datetime.datetime.now(reset.tzinfo): continue
-                note = f", reset {reset:%H:%M}" if k == "five_hour" else ""
+                note = f", reset {reset:%H:%M}" if k == "five_hour" else f", reset {DAYS[reset.weekday()]} {reset:%H:%M}"
             except (KeyError, TypeError, ValueError):
                 note = ""
             v[label] = round(w["utilization_precise"], 1)
@@ -110,7 +111,14 @@ def usage_values():
     if row:
         for g in row["usage"]["command"]["data"]["groups"]:
             for b in g["buckets"]:
-                if b["window"] == "weekly": v[f"Antigravity, {g['name']} (week)"] = round(100 - b["remaining_fraction"] * 100, 1)
+                if b["window"] == "weekly":
+                    label = f"Antigravity, {g['name']} (week)"
+                    v[label] = round(100 - b["remaining_fraction"] * 100, 1)
+                    try:
+                        reset = datetime.datetime.fromisoformat(b["reset_time"].replace("Z", "+00:00")).astimezone()
+                        RESETS[label] = f", reset {DAYS[reset.weekday()]} {reset:%H:%M}"
+                    except (KeyError, TypeError, ValueError, AttributeError):
+                        pass
     return v
 
 
@@ -119,6 +127,8 @@ def glucose_nl(line):
     if m: return f"Laatste meting: {m[1]} mmol/L om {m[2][11:16]} ({m[3]} min geleden)"
     m = re.match(r"last 24h: n=(\d+) avg=(\S+) min=(\S+) max=(\S+) in-range\((\S+)\)=(\S+) low=(\S+) high=(\S+)", line)
     if m: return f"Laatste 24 uur: gemiddeld {m[2]}, min {m[3]}, max {m[4]} ({m[1]} metingen). {m[6]} in bereik ({m[5]}), {m[7]} laag, {m[8]} hoog"
+    m = re.match(r"last 168h: n=(\d+) avg=(\S+) min=(\S+) max=(\S+) in-range\((\S+)\)=(\S+) low=(\S+) high=(\S+)", line)
+    if m: return f"Laatste 7 dagen: gemiddeld {m[2]}, min {m[3]}, max {m[4]} ({m[1]} metingen). {m[6]} in bereik ({m[5]}), {m[7]} laag, {m[8]} hoog"
     return line
 
 
@@ -292,7 +302,7 @@ def build(print_all):
     old_smart, new_smart = state.get("smart", {}), {}
     new = usage_values()
     out = []
-    g = [glucose_nl(l) for l in svc("librelinkup-monitor") if l.startswith(("last reading", "last 24h"))]
+    g = [glucose_nl(l) for l in svc("librelinkup-monitor") if l.startswith(("last reading", "last 24h", "last 168h"))]
     if g: out += ["🩸 Glucose"] + g + [""]
     lines = []
     for k, v in new.items():
