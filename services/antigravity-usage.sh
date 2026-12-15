@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # desc: Antigravity (agy) usage limits: remaining weekly and 5-hour quota per model group, from antigravity-usage-tracker
 # keywords: antigravity, agy, gemini
+# command: agy
+# menu: Antigravity-gebruik
 set -euo pipefail
 data="${AGY_USAGE_DATA:-/opt/antigravity-usage-tracker/data/usage.jsonl}"
 [ -r "$data" ] || { echo "no usage data at $data"; exit 0; }

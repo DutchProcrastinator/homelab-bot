@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # desc: Network traffic of the Proxmox host and its containers/VMs from the collector database (today, yesterday, 7-day average, top clients today)
 # keywords: proxmox-verkeer, proxmox netwerk, containerverkeer, clientverkeer
+# menu: Proxmox-netwerkverkeer
 set -euo pipefail
 python3 - "${PVE_TRAFFIC_DB:-/var/lib/homelab-bot/proxmox-traffic.db}" <<'PY'
 import sqlite3, sys, time, os

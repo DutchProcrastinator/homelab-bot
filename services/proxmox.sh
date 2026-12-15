@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # desc: Proxmox host status via read-only API token: which containers/VMs are running or stopped, node CPU/memory/uptime, available updates
 # keywords: proxmox, proxmox updates, containers, container, lxc, vm's, virtuele machines
+# menu: Proxmox-status
 set -euo pipefail
 [ -r /etc/homelab-bot/bot.env ] && { set -a; . /etc/homelab-bot/bot.env; set +a; }
 [ -n "${PVE_API:-}" ] && [ -n "${PVE_TOKEN:-}" ] || { echo "PVE_API/PVE_TOKEN not set"; exit 0; }

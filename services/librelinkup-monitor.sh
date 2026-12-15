@@ -2,6 +2,8 @@
 # Read-only stats for LibreLinkUp-Monitor (glucose, mmol/L). Prints plain text.
 # desc: Glucose / blood sugar readings from LibreLinkUp-Monitor (latest value, 24h and 7-day average, min, max, time in range)
 # keywords: glucose, suiker, bloedsuiker, libre, librelink, diabetes
+# command: glucose
+# menu: Glucose (LibreLinkUp)
 set -euo pipefail
 data="${LIBRELINK_DATA:-/root/Documents/.librelink/glucose.jsonl}"
 echo "service: $(systemctl is-active librelinkup-monitor.service || true)"

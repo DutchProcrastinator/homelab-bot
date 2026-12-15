@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # desc: Results of the automatic updaters on the Proxmox host (unattended-upgrades, daily LXC apt upgrade, weekly community-scripts app updates), read from the read-only log mount: when they ran, what was upgraded, what failed
 # keywords: updater, automatische updates, update log, update logs, unattended, lxc updates, app updates
+# command: updates
+# menu: Automatische updates (Proxmox)
 # PVE_UPDATES_BRIEF=1 prints only noteworthy lines from the last 26h (upgrades or failures), nothing if all quiet.
 set -euo pipefail
 export LOGDIR="${PVE_UPDATE_LOGS:-/mnt/pve-update-logs}"

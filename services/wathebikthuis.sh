@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # desc: Library loans at home (wat heb ik thuis): borrowed books with days left, due date and whether renewable; flags those due within a week. Refreshed hourly by bibliotheekmb-reserveringen.
 # keywords: wathebikthuis, thuis, uitgeleend, geleend, lening, leningen, terugbrengen, verlengen, inleveren
+# menu: Wat heb ik thuis geleend
 set -euo pipefail
 f="${THUIS_JSON:-/var/lib/homelab-bot/thuis.json}"
 [ -r "$f" ] || { echo "No data yet ($f missing)"; exit 0; }
