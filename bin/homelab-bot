@@ -157,7 +157,7 @@ ALIASES = {"/hulp": "/help", "/vandaag": "/digest", "/overzicht": "/digest", "/d
            "/agy": "/antigravity-usage", "/netwerk": "/router-traffic", "/pc": "/stats-pc", "/stats_pc": "/stats-pc", "/pc_stats": "/stats-pc", "/pc-stats": "/stats-pc",
            "/bibliotheek-reserveringen": "/bibliotheek", "/reserveringen": "/bibliotheek", "/bibliotheekmb": "/bibliotheek",
            "/gezondheid": "/samsung-health", "/stappen": "/samsung-health", "/slaap": "/samsung-health", "/hartslag": "/samsung-health",
-           "/reistijd": "/commute-notifier", "/botgebruik": "/homelab-bot-usage", "/updates": "/pve-updates"}
+           "/reistijd": "/commute-notifier", "/botgebruik": "/homelab-bot-usage", "/updates": "/pve-updates", "/games": "/heronite"}
 
 
 # Telegram menu (setMyCommands, runs at startup) and /help. Telegram only allows [a-z0-9_], so hyphens are written as
@@ -166,7 +166,7 @@ MENU = [
     ("vandaag", "Dagoverzicht van alles"), ("gezondheid", "Samsung Health: stappen, hartslag, slaap, calorieën"),
     ("glucose", "Glucose (LibreLinkUp)"), ("agenda", "Agenda"), ("weer", "Weerbericht"), ("reistijd", "Woon-werk reistijd en files"),
     ("claude", "Claude-gebruikslimieten"), ("agy", "Antigravity-gebruik"), ("botgebruik", "Tokengebruik van deze bot"),
-    ("pc", "PC-stats"), ("pc_ai", "AI-samenvatting van de PC"), ("proxmox", "Proxmox-status"), ("proxmox_traffic", "Proxmox-netwerkverkeer"),
+    ("games", "Gespeelde games (speeltijd, status, achievements)"), ("pc", "PC-stats"), ("pc_ai", "AI-samenvatting van de PC"), ("proxmox", "Proxmox-status"), ("proxmox_traffic", "Proxmox-netwerkverkeer"),
     ("updates", "Automatische updates (Proxmox)"), ("netwerk", "Routerverkeer"),
     ("bibliotheek", "Bibliotheekreserveringen"), ("wathebikthuis", "Wat heb ik thuis geleend"), ("verleng", "Verleng boeken [--dry-run|--all|--days N]"),
     ("zoek", "Zoek in de bibliotheek <onderwerp>"), ("interesse", "Bibliotheek: interesse"), ("verlanglijst", "Bibliotheek: verlanglijst"),
