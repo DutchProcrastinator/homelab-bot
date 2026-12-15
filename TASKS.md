@@ -6,13 +6,20 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 ## Immediate Next Steps
 0. (none queued; next: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
 1. User tests free-text questions in Telegram (`@grawlhomelabbot`), e.g. 'hoe is mijn glucose?'.
-3. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
+3. Future to-do:
+   - Samsung Health (steps, heart rate, sleep, ...).
+   - Heronite (play stats).
+   - Autocomplete for bot commands (Telegram `setMyCommands`).
+   - PetKit feeder notification.
+   - Install each service as a plugin so new ones are easy to create.
+4. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
 
 ## Active Bugs / Blockers
 - None.
 
 ## Recently Completed
+- [2026-12-15] Digest: reset time on all usage lines (weekday + time for weekly windows, incl. Antigravity); glucose shows the 7-day average too. Deployed, checked with `--print` on the LXC.
 - [2026-12-14] Weather: `bin/weather.py` (Open-Meteo, no key), `/weer` (`services/weer.sh`), digest section "Weer morgen", `bin/homelab-forecast` + timers Mon-Fri 07:15 (rain/temp + live traffic to work) and 15:30 (traffic home). Place: PC online = Loon op Zand, off = Tilburg; tomorrow by weekday (Mon-Fri Tilburg). Tested on the LXC with --print, not yet seen in Telegram.
 - [2026-12-14] `services/bibliotheek.sh`: reads `/var/lib/homelab-bot/bibliotheek.json`, written hourly by the separate project bibliotheekmb-reserveringen (`/opt/bibliotheekmb`, timer `bibliotheekmb.timer`, own Telegram message on changes using bot.env). Tested on the LXC.
 - [2026-12-14] Digest "📅 Agenda" section (today + tomorrow, only when calendars are linked). Fixed digest crash when the PC backup `age_s` is null.
