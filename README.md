@@ -3,7 +3,7 @@
 Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmox LXC), so it keeps working while the desktop is off. Sibling project: [pc-bot](https://github.com/DutchProcrastinator/pc-bot) for stats of the local PC.
 
 ## Weather
-`/weer`, a weekday 07:15 and 15:30 message (forecast + live commute traffic) and a "Weer morgen" digest section, via Open-Meteo. Place: PC on = Loon op Zand, PC off = Tilburg; tomorrow by weekday.
+`/weer`, the 07:15 morning digest (agenda, weather today, changes), via Open-Meteo. Place: PC on = Loon op Zand, PC off = Tilburg; tomorrow by weekday.
 
 ## Planned features
 - Long-polls Telegram (no inbound port), only answers an allowlisted chat ID.
@@ -12,7 +12,7 @@ Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmo
 - Free text is routed by Claude: it first picks the relevant services from their `# desc:` line, then answers from their output.
 - Plugin-style `services/<name>.sh` scripts that print plain-text stats.
 - `bin/homelab-alerts` + systemd timer (every 5 min): alerts on high disk use, inactive services, failed units and a stalled router collector, only when the state changes.
-- `bin/homelab-digest` + timer (daily 20:00, also `/vandaag`): glucose, PC traffic from pc-bot, router top devices, Proxmox traffic (own collector, `proxmox-collect`), Claude/Antigravity weekly usage (only if changed), Proxmox guests down, host updater results (upgrades/failures, from the read-only log mount). Needs `PVE_API` and `PVE_TOKEN` (read-only `PVEAuditor` API token) in `bot.env`.
+- `bin/homelab-digest morning|evening` + timers (07:15: agenda, weather, then changes in PC/Proxmox/library; 20:00: only important changes, no message if none). `/vandaag` (`--print`) still shows everything: glucose, PC traffic from pc-bot, router top devices, Proxmox traffic (own collector, `proxmox-collect`), Claude/Antigravity weekly usage (only if changed), Proxmox guests down, host updater results (upgrades/failures, from the read-only log mount). Needs `PVE_API` and `PVE_TOKEN` (read-only `PVEAuditor` API token) in `bot.env`.
 - `bin/pc-collect` + timer (5 min): history of PC stats from pc-bot's `stats.json`; the digest PC section adds notable changes (SMART, high CPU/GPU, backup, updates, git).
 - `/bibliotheek`: library reservations from [bibliotheekmb-reserveringen](https://github.com/DutchProcrastinator/bibliotheekmb-reserveringen), which checks hourly and messages on changes itself.
 - `/verleng`, `/zoek`, `/interesse`, `/verlanglijst`, `/boetes`, `/historie`, `/reserveer`, `/annuleer`, `/pauzeer`, `/ophaalplek`, `/controle` (and `/bib <cmd>`): pass through to the `bibliotheekmb` CLI on the LXC (whitelisted, no `--json/--notify/--quiet`).
