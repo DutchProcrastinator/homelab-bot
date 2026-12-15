@@ -7,10 +7,10 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 0. (none queued; next: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
 1. User tests free-text questions in Telegram (`@your_homelab_bot`), e.g. 'hoe is mijn glucose?'.
 3. Future to-do:
-   - Samsung Health (steps, heart rate, sleep, ...).
-   - Heronite (play stats).
+   - Samsung Health (steps, heart rate, sleep, ...). No cloud/server API exists; only on-device Health Connect / Samsung Health Data SDK. Route: phone -> Health Connect -> exporter app (Home Assistant companion app health sensors, VM 602 haos, then read via HA REST from the LXC; or a Health Connect export app syncing a file). Unverified: which HA sensors exist, check in the app.
+   - Heronite (play stats). Game launcher on the PC, data in `~/.local/share/heronite/local_library/`: `sessions.json` (per game: startedAt/endedAt/elapsedSeconds), `library.json` (titles, large), `running.json`, `status-history.json`. Plan: `pc/` timer summarizes (hours per game, last 7 days, currently running) to a small JSON and copies it to the LXC like `sync-usage-to-lxc`. Never copy `~/.config/heronite/rclone.conf` (token).
    - Autocomplete for bot commands (Telegram `setMyCommands`).
-   - PetKit feeder notification.
+   - PetKit feeder notification. Unofficial cloud API via community libs `pypetkitapi` (used by the HACS PetKit integration) or `petkitaio` (pip, async); login with a secondary PetKit account shared into the family, poll feeder state/feed log, notify on new feed or low food. Unofficial, can break. Credentials only in `/etc/homelab-bot/bot.env`.
    - Install each service as a plugin so new ones are easy to create.
 4. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
