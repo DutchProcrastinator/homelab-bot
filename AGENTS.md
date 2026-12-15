@@ -19,6 +19,7 @@ Always-on Telegram bot for the homelab. Runs on the Proxmox LXC (`root@192.168.0
 - Keyword clashes between services matter: a keyword hit skips routing, so keep keywords distinct (e.g. `netwerkverkeer` = router, `route`/`file` = commute).
 - `pc/`: runs on the PC, not the LXC. `usage-sync.timer` (15 min) runs `sync-usage-to-lxc` (token stats) and, as ExecStartPost, `sync-heronite-to-lxc` (play data → `/var/lib/homelab-bot/pc/heronite/`, deduped `*.jsonl` ledgers). Installed units are copies in `~/.config/systemd/user/`.
 - Library: `services/bibliotheek.sh` + `wathebikthuis.sh` read JSON written hourly by the separate `bibliotheekmb-reserveringen` project (`/opt/bibliotheekmb`). `bib_run` in `bin/homelab-bot` passes whitelisted CLI commands through (`/verleng`, `/zoek`, ...).
+- Commands: `MENU` in `bin/homelab-bot` feeds `setMyCommands` (autocomplete) and `/hulp`; add every new command there. Telegram allows only `[a-z0-9_]`, so `handle()` maps `_` to `-`.
 - Samsung Health: `services/samsung-health.sh` reads Health Connect sensors (`sensor.sm_s948b_*`) from Home Assistant (`HA_URL`/`HA_TOKEN` in bot.env). Digest section `health_section`.
 - Weather: `bin/weather.py` (place rule: PC stats fresh = Loon op Zand, else Tilburg), scheduled digests `homelab-digest morning` (07:15, agenda + weather + changes) and `evening` (20:00, important changes only, silent if none; change = line not in previous run's `seen` list).
 - `bin/homelab-alerts` + `systemd/homelab-alerts.timer`: alerts on state change only. `bin/deploy` rsyncs to `/opt/homelab-bot` on the LXC.
