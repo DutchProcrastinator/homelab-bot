@@ -122,6 +122,23 @@ def usage_values():
     return v
 
 
+HEALTH_NL = (("steps today:", "Stappen vandaag:"), ("heart rate:", "Hartslag:"), ("resting heart rate:", "Rusthartslag:"),
+             ("heart rate variability:", "HRV:"), ("sleep last night:", "Slaap afgelopen nacht:"),
+             ("active calories burned:", "Actieve calorieën:"), ("total calories burned:", "Totaal verbrand:"))
+
+
+def health_section(morning=False):
+    """Samsung Health lines (via Home Assistant) in Dutch. morning: only sleep and heart rate (steps are ~0 at 07:15)."""
+    out = []
+    for l in svc("samsung-health"):
+        for en, nl in HEALTH_NL:
+            if l.startswith(en):
+                if morning and en in ("steps today:", "active calories burned:", "total calories burned:"): break
+                out.append("• " + nl + l[len(en):])
+                break
+    return out
+
+
 def glucose_nl(line):
     m = re.match(r"last reading: (\S+) mmol/L at (\S+ \S+) \((\d+) min ago\)", line)
     if m: return f"Laatste meting: {m[1]} mmol/L om {m[2][11:16]} ({m[3]} min geleden)"
@@ -304,6 +321,9 @@ def build(print_all):
     out = []
     g = [glucose_nl(l) for l in svc("librelinkup-monitor") if l.startswith(("last reading", "last 24h", "last 168h"))]
     if g: out += ["🩸 Glucose"] + g + [""]
+    try: hs = health_section()
+    except Exception: hs = []
+    if hs: out += ["🏃 Gezondheid"] + hs + [""]
     lines = []
     for k, v in new.items():
         if k not in old or abs(v - old[k]) >= MIN_DELTA or print_all:
@@ -365,6 +385,9 @@ def build_auto(mode):
             wx = weather.report(weather.place_now(), today, 7, 20, label="vandaag")
         except Exception: wx = []
         if wx: out += ["🌦️ Weer"] + wx + [""]
+        try: hs = health_section(morning=True)
+        except Exception: hs = []
+        if hs: out += ["🏃 Gezondheid"] + hs + [""]
     else:
         try: ag = agenda_nl(agenda_section(2, tomorrow_only=True))
         except Exception: ag = []

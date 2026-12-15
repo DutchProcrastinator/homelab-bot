@@ -7,7 +7,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 0. (none queued; next: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
 1. User tests free-text questions in Telegram (`@your_homelab_bot`), e.g. 'hoe is mijn glucose?'.
 3. Future to-do:
-   - Samsung Health (steps, heart rate, sleep, ...). No cloud/server API exists; only on-device Health Connect / Samsung Health Data SDK. Route: phone -> Health Connect -> exporter app (Home Assistant companion app health sensors, VM 602 haos, then read via HA REST from the LXC; or a Health Connect export app syncing a file). Unverified: which HA sensors exist, check in the app.
+   - Samsung Health: DONE via HA companion app (Health Connect sensors `sensor.sm_s948b_*`), see `services/samsung-health.sh`. Heart rate and sleep sensors stay unknown until Samsung Health writes them to Health Connect (watch sync / after a night's sleep); verify.
    - Heronite (play stats). Game launcher on the PC, data in `~/.local/share/heronite/local_library/`: `sessions.json` (per game: startedAt/endedAt/elapsedSeconds), `library.json` (titles, large), `running.json`, `status-history.json`. Plan: `pc/` timer summarizes (hours per game, last 7 days, currently running) to a small JSON and copies it to the LXC like `sync-usage-to-lxc`. Never copy `~/.config/heronite/rclone.conf` (token).
    - Autocomplete for bot commands (Telegram `setMyCommands`).
    - PetKit feeder notification. Unofficial cloud API via community libs `pypetkitapi` (used by the HACS PetKit integration) or `petkitaio` (pip, async); login with a secondary PetKit account shared into the family, poll feeder state/feed log, notify on new feed or low food. Unofficial, can break. Credentials only in `/etc/homelab-bot/bot.env`.
@@ -19,6 +19,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-15] Samsung Health: `services/samsung-health.sh` reads HA REST (`HA_URL`, `HA_TOKEN` in bot.env); Gezondheid section in manual and morning digest. Steps and calories verified; heart rate and sleep not yet seen.
 - [2026-12-15] Heronite history collection: `pc/sync-heronite-to-lxc` (run by `usage-sync.service` via ExecStartPost, every 15 min) copies a small snapshot to `/var/lib/homelab-bot/pc/heronite/latest.json` and appends deduped ledgers `sessions.jsonl`, `status-changes.jsonl`, `achievements.jsonl` (one row per game per day) on the LXC. No tokens/configs copied. No bot command yet.
 - [2026-12-15] Digest: reset time on all usage lines (weekday + time for weekly windows, incl. Antigravity); glucose shows the 7-day average too. Deployed, checked with `--print` on the LXC.
 - [2026-12-14] Weather: `bin/weather.py` (Open-Meteo, no key), `/weer` (`services/weer.sh`), digest section "Weer morgen", `bin/homelab-forecast` + timers Mon-Fri 07:15 (rain/temp + live traffic to work) and 15:30 (traffic home). Place: PC online = Home, off = Work; tomorrow by weekday (Mon-Fri Work). Tested on the LXC with --print, not yet seen in Telegram.
