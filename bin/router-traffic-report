@@ -20,9 +20,10 @@ def fmt(n):
 db = sqlite3.connect(path)
 since = int((datetime.now() - timedelta(days=days)).timestamp())
 per_day = defaultdict(lambda: defaultdict(int))
+ALIASES = {"TE": "Proxmox"}  # router hostname of the Proxmox host (192.168.0.59)
 names, resets, prev = {}, defaultdict(int), {}
 for ts, mac, host, usage in db.execute("SELECT ts, mac, hostname, traffic_usage FROM samples WHERE ts >= ? AND traffic_usage IS NOT NULL ORDER BY ts", (since,)):
-    names[mac] = host or mac
+    names[mac] = ALIASES.get(host, host or mac)
     if mac in prev:
         delta = usage - prev[mac]
         if delta < 0:
