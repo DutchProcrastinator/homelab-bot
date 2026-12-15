@@ -22,7 +22,7 @@ for k, label in (("five_hour", "5-hour window"), ("seven_day", "weekly window"))
     if not w: continue
     reset = datetime.fromisoformat(w["resets_at"])
     mins = int((reset-now).total_seconds()//60)
-    print(f"{label}: {w['utilization_precise']}% used, resets in {mins//60}h{mins%60:02d}m ({w['resets_at'][:16]}Z)")
+    print(f"{label}: {w['utilization_precise']}% used, resets in {mins//60}h{mins%60:02d}m ({reset.astimezone():%a %H:%M})")
 cut = now - timedelta(hours=24)
 for k, label in (("five_hour", "5-hour"), ("seven_day", "weekly")):
     v = [r["usage"][k]["utilization_precise"] for r in rows

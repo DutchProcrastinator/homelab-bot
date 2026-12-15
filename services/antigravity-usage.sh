@@ -16,6 +16,6 @@ t = datetime.fromisoformat(last["timestamp"])
 print(f"latest snapshot: {int((datetime.now(timezone.utc)-t).total_seconds()//60)} min ago")
 for g in last["usage"]["command"]["data"]["groups"]:
     for b in g["buckets"]:
-        r = f", resets {b['reset_time'][:16]}Z" if b.get("reset_time") else ""
+        r = f", resets {datetime.fromisoformat(b['reset_time'].replace('Z', '+00:00')).astimezone():%a %H:%M}" if b.get("reset_time") else ""
         print(f"{g['name']} {b['window']}: {b['remaining_fraction']*100:.0f}% remaining{r}")
 PY
