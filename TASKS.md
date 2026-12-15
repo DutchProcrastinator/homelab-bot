@@ -19,6 +19,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-15] Heronite history collection: `pc/sync-heronite-to-lxc` (run by `usage-sync.service` via ExecStartPost, every 15 min) copies a small snapshot to `/var/lib/homelab-bot/pc/heronite/latest.json` and appends deduped ledgers `sessions.jsonl`, `status-changes.jsonl`, `achievements.jsonl` (one row per game per day) on the LXC. No tokens/configs copied. No bot command yet.
 - [2026-12-15] Digest: reset time on all usage lines (weekday + time for weekly windows, incl. Antigravity); glucose shows the 7-day average too. Deployed, checked with `--print` on the LXC.
 - [2026-12-14] Weather: `bin/weather.py` (Open-Meteo, no key), `/weer` (`services/weer.sh`), digest section "Weer morgen", `bin/homelab-forecast` + timers Mon-Fri 07:15 (rain/temp + live traffic to work) and 15:30 (traffic home). Place: PC online = Home, off = Work; tomorrow by weekday (Mon-Fri Work). Tested on the LXC with --print, not yet seen in Telegram.
 - [2026-12-14] `services/bibliotheek.sh`: reads `/var/lib/homelab-bot/bibliotheek.json`, written hourly by the separate project bibliotheekmb-reserveringen (`/opt/bibliotheekmb`, timer `bibliotheekmb.timer`, own Telegram message on changes using bot.env). Tested on the LXC.
