@@ -1,0 +1,10 @@
+[Unit]
+Description=Morning digest (agenda, weather, changes) at 07:15
+
+[Timer]
+OnCalendar=*-*-* 07:15:00 Europe/Amsterdam
+Unit=homelab-digest@morning.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target

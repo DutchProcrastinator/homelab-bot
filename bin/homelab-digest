@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Daily digest: glucose, Claude/Antigravity usage (only if changed), PC and router network traffic, Proxmox network traffic, Proxmox guests down.
+"""Digest. Scheduled: `homelab-digest morning` (07:15: agenda, weather, changes) and `homelab-digest evening` (20:00: only important
+changes, no message when nothing changed). Changes = PC findings, Proxmox guests down/updater failures, library reservations/loans.
+The manual /digest (--print) shows everything: glucose, usage, traffic, ...
 
 Env: BOT_TOKEN, CHAT_ID, DIGEST_STATE (/var/lib/homelab-bot/digest.json).
 Flags: --print  print everything (usage always included), send nothing, keep state (used by /digest in the bot).
@@ -26,9 +28,9 @@ def svc(name):
     return r.stdout.splitlines()
 
 
-def agenda_section():
-    """Today + tomorrow from the linked calendars (empty if none linked)."""
-    r = subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "calendar-agenda"), "--days", "2"],
+def agenda_section(days=2):
+    """Today (days=1) or today + tomorrow from the linked calendars (empty if none linked)."""
+    r = subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "calendar-agenda"), "--days", str(days)],
                        capture_output=True, text=True, timeout=60)
     lines = [l for l in r.stdout.splitlines()[1:] if l.strip()]
     if not lines or lines[0].startswith("Geen agenda"): return []
@@ -312,6 +314,52 @@ def build(print_all):
     return "\n".join(out).strip(), {"usage": new, "smart": new_smart, "bib": bib_sig}
 
 
+MINOR = ("Git:", "Herstart nodig")
+
+
+def is_minor(line):
+    return line.startswith(MINOR) or "beveiligingsupdates" in line
+
+
+def build_auto(mode):
+    """Scheduled digest. morning: agenda + weather today + everything changed. evening: only important changes (may be empty).
+    A change = a line that was not in the previous scheduled digest's change list. -> (text, new_state)."""
+    try: state = json.load(open(STATE))
+    except (OSError, ValueError): state = {}
+    morning = mode == "morning"
+    seen, new_seen = set(state.get("seen", [])), []
+    old_smart, new_smart = state.get("smart", {}), {}
+    out = []
+    if morning:
+        try: ag = agenda_section(1)
+        except Exception: ag = []
+        if ag: out += ["📅 Agenda vandaag"] + [l.replace("- ", "• ", 1) for l in ag] + [""]
+        try:
+            today = datetime.date.today()
+            wx = weather.report(weather.place_now(), today, 7, 20, label="vandaag")
+        except Exception: wx = []
+        if wx: out += ["🌦️ Weer"] + wx + [""]
+    try: bib, bib_sig = biblio_section(state.get("bib"))
+    except Exception: bib, bib_sig = [], state.get("bib")
+    if bib: out += ["📚 Bibliotheek"] + bib + [""]
+    pc = []
+    for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
+        name = os.path.basename(d)
+        h, new_smart[name] = pc_health(name, d, old_smart.get(name, {}))
+        # LLM wording of journal lines varies per run: key on the first two words so a repeat is not "new"
+        pc += [(f"{name.capitalize()}: " + (" ".join(x.split()[:3]) if x.startswith("Journal:") else x), x) for x in h if not x.startswith("Afgelopen 24u") and (morning or not is_minor(x))]
+    px = svc("proxmox")
+    px_l = [(l, l) for l in px if l.startswith(("Gestopt", "Proxmox API"))]
+    pu = subprocess.run(["bash", os.path.join(SERVICES, "pve-updates.sh")], capture_output=True, text=True, timeout=30,
+                        env={**os.environ, "PVE_UPDATES_BRIEF": "1"}).stdout.strip().splitlines()
+    pu_l = [(l, l) for l in pu if re.search(r"\bfail|mislukt|!|fout|error", l, re.I)]
+    for title, items in (("💻 PC", pc), ("🖥️ Proxmox", px_l + pu_l)):
+        new_seen += [k for k, _ in items]
+        fresh = [t for k, t in items if k not in seen]
+        if fresh: out += [title] + ["• " + t for t in fresh] + [""]
+    return "\n".join(out).strip(), {**state, "smart": new_smart, "bib": bib_sig, "seen": new_seen}
+
+
 def send(text):
     api = os.environ.get("TG_API", "https://api.telegram.org") + f"/bot{os.environ['BOT_TOKEN']}/sendMessage"
     data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
@@ -323,10 +371,12 @@ def main():
         print(pc_ai_now()); return
     if "--print" in sys.argv:
         print(build(True)[0]); return
-    text, new = build(False)
+    mode = "morning" if "morning" in sys.argv else "evening"
+    text, new = build_auto(mode)
+    head = "🌅 Goedemorgen" if mode == "morning" else "🌙 Avondoverzicht"
     if os.environ.get("DIGEST_DRY"):
-        print("WOULD SEND:\n" + text); return
-    send("☀️ Dagoverzicht\n\n" + text)
+        print(f"WOULD SEND ({mode}):\n" + (head + "\n\n" + text if text else "(niets, geen bericht)")); return
+    if text: send(head + "\n\n" + text)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     json.dump(new, open(STATE, "w"))
 

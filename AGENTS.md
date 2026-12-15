@@ -19,7 +19,7 @@ Always-on Telegram bot for the homelab. Runs on the Proxmox LXC (`root@192.168.0
 - Keyword clashes between services matter: a keyword hit skips routing, so keep keywords distinct (e.g. `netwerkverkeer` = router, `route`/`file` = commute).
 - `pc/`: runs on the PC, not the LXC (`sync-usage-to-lxc` + user timer copy token stats to the LXC dashboards).
 - Library: `services/bibliotheek.sh` + `wathebikthuis.sh` read JSON written hourly by the separate `bibliotheekmb-reserveringen` project (`/opt/bibliotheekmb`). `bib_run` in `bin/homelab-bot` passes whitelisted CLI commands through (`/verleng`, `/zoek`, ...).
-- Weather: `bin/weather.py` (place rule: PC stats fresh = Home, else Work), `bin/homelab-forecast morning|afternoon` (+ commute traffic via `/opt/commute-notifier`) on weekday timers.
+- Weather: `bin/weather.py` (place rule: PC stats fresh = Home, else Work), scheduled digests `homelab-digest morning` (07:15, agenda + weather + changes) and `evening` (20:00, important changes only, silent if none; change = line not in previous run's `seen` list).
 - `bin/homelab-alerts` + `systemd/homelab-alerts.timer`: alerts on state change only. `bin/deploy` rsyncs to `/opt/homelab-bot` on the LXC.
 - Proxmox host (`192.168.0.59`) is off-limits unless the user gives explicit permission. Its updater logs are readable on the LXC at `/mnt/pve-update-logs` (ro mount) via `services/pve-updates.sh`.
 

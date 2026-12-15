@@ -1,8 +1,9 @@
 [Unit]
-Description=Send the homelab-bot digest daily at 20:00
+Description=Evening digest (important changes only) at 20:00
 
 [Timer]
-OnCalendar=*-*-* 20:00:00
+OnCalendar=*-*-* 20:00:00 Europe/Amsterdam
+Unit=homelab-digest@evening.service
 Persistent=true
 
 [Install]
