@@ -1,17 +1,19 @@
 # HANDOFF.md
 
 ## Completed
-- Digest: reset time on every usage line (weekday + time for weekly, incl. Antigravity); 7-day glucose average added (`bin/homelab-digest`).
-- `services/claude-usage.sh`, `antigravity-usage.sh`: reset times in local time.
-- `TASKS.md` future to-dos with research notes: Samsung Health (no server API; phone → Health Connect → e.g. Home Assistant companion app → HA REST), Heronite, autocomplete commands (`setMyCommands`), PetKit feeder notification (`pypetkitapi`/`petkitaio`, unofficial), services as plugins.
-- Heronite history collection: `pc/sync-heronite-to-lxc`, hooked into `pc/usage-sync.service` (ExecStartPost). LXC has `/var/lib/homelab-bot/pc/heronite/` with `latest.json`, `sessions.jsonl`, `status-changes.jsonl`, `achievements.jsonl`. No tokens copied.
+- Samsung Health via Home Assistant: `services/samsung-health.sh` reads `sensor.sm_s948b_*` over HA REST (`HA_URL`, `HA_TOKEN` in `/etc/homelab-bot/bot.env` on the LXC). Verified: steps and calories match the phone.
+- `bin/homelab-digest`: `health_section()`, "Gezondheid" in `/vandaag` and the morning digest (sleep + heart rate only).
+- `bin/homelab-bot`: `MENU` list feeds Telegram `setMyCommands` (35 commands, registered at startup) and `/hulp`. `_` maps to `-`. New aliases `/gezondheid`, `/stappen`, `/slaap`, `/hartslag`, `/reistijd`, `/botgebruik`, `/updates`.
+- Docs updated (`TASKS.md`, `DECISIONS.md`, `AGENTS.md`, `README.md`). Pushed and deployed (`0a2fe2f`).
 
 ## Current State
-- Clean tree on `main`, pushed, deployed. Heronite sync tested and idempotent; no bot command reads it yet.
+- Clean tree on `main`, pushed, deployed.
+- Heart rate and sleep sensors in HA are still `unknown` (Samsung Health writes them to Health Connect only after the watch syncs / after a night's sleep). Check tomorrow morning whether the digest shows "Slaap afgelopen nacht".
 - Digests (07:15 / 20:00) still not seen as real Telegram messages; first runs send all findings once.
 - data2 share ~97% used.
 
 ## Next Step
-- Add a `/games` service (`services/heronite.sh`, `# desc:` + keywords) reading the ledgers: hours per game this week, running now, status changes.
+- Verify heart rate and sleep appear (`ssh root@192.168.0.42 bash /opt/homelab-bot/services/samsung-health.sh`); if not, check Health Connect → Slaap and HA app → Manage sensors.
+- Add a `/games` service (`services/heronite.sh`, `# desc:` + keywords) reading `/var/lib/homelab-bot/pc/heronite/*.jsonl`: hours per game this week, running now, status changes. Add it to `MENU`.
 - Check the real digest messages; tune noise (security-update count).
-- Then Grok backend (`bin/llm.py`, `bin/homelab-bot`), PetKit, Samsung Health via HA.
+- Then Grok backend (`bin/llm.py`, `bin/homelab-bot`), PetKit.
