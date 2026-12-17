@@ -5,6 +5,9 @@
 - The user gave `user` read access (ACL) to `/var/log/rclone-system-backup.log`, so the system job has counts too.
 - PC home backup: 7 exclusions added to `~/.config/rclone/exclude-list.txt` (Firefox `storage.sqlite`, `AlternateServices.bin`, `weave/`; Claude `terminal-shell-integration/`, `.claude/sessions/`, `.claude/shell-snapshots/`; Trilium `log/`). Old list: `exclude-list.txt.bak-2026-12-17`. Listing diff: exactly 49 files newly skipped. No real backup has run with it yet.
 
+## Sonarr/Radarr (17 Dec, done)
+- `/sonarr`, `/radarr` live on `https://sonarr|radarr.example.com`, keys in bot.env. Output checked on the LXC; not yet seen in Telegram. Upcoming/queue-error paths untested (nothing upcoming or queued at the time). Keywords `series`, `films` route free text there; Plex next.
+
 ## AdGuard (17 Dec, done)
 - `services/adguard.sh` (`/adguard`) live on the real API (v1.0.2). AdGuard Home is at `192.168.0.35:80` (basic auth, found by probing `/control/status`). `ADGUARD_*` set in bot.env. Not yet seen in Telegram; consider an alert/digest line. Note: almost all queries come from one client (192.168.1.66), probably the router/another subnet.
 - Home backup check 17 Dec 19:00: no rclone ERROR lines since the 16:05 run (the 15:xx errors were before the exclusions).
@@ -21,4 +24,4 @@
 2. Find what resets `update-custom-lxcs.log` to 0600 (not logrotate: no config; likely created by a manual run under umask 077, the cron line only appends).
 3. **Home backup**: 16:05 run on 17 Dec succeeded with the exclusions. Re-check after a few runs with the new exclusions (`/backups`, or `grep ERROR ~/.local/log/rclone-backup.log`). Firefox `permissions.sqlite` and `places.sqlite` (bookmarks, history) and Claude session files can still change mid-upload; they were kept because they are real data.
 4. Review real digest messages with the user and tune noise (security-update count).
-5. New services: ~~AdGuard~~, Sonarr, Radarr, Plex; then Grok backend (`bin/llm.py`).
+5. New services: ~~AdGuard~~, ~~Sonarr~~, ~~Radarr~~, Plex; then Grok backend (`bin/llm.py`).
