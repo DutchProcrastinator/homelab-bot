@@ -24,4 +24,4 @@
 2. Find what resets `update-custom-lxcs.log` to 0600 (not logrotate: no config; likely created by a manual run under umask 077, the cron line only appends).
 3. **Home backup**: 16:05 run on 17 Dec succeeded with the exclusions. Re-check after a few runs with the new exclusions (`/backups`, or `grep ERROR ~/.local/log/rclone-backup.log`). Firefox `permissions.sqlite` and `places.sqlite` (bookmarks, history) and Claude session files can still change mid-upload; they were kept because they are real data.
 4. Review real digest messages with the user and tune noise (security-update count).
-5. New services: ~~AdGuard~~, ~~Sonarr~~, ~~Radarr~~, Plex; then Grok backend (`bin/llm.py`).
+5. New services: ~~AdGuard~~, ~~Sonarr~~, ~~Radarr~~, ~~Plex~~ (`/plex`, 17 Dec, verified on the LXC; not yet seen in Telegram); then Grok backend (`bin/llm.py`).
