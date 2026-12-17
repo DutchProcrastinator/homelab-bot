@@ -4,11 +4,16 @@
 Verify the deployed features in Telegram and reduce digest noise.
 
 ## Immediate Next Steps
-1. DONE (2026-12-17, user): Telegram checks of Grok (`/vraag-grok`) and the deployed commands work.
-2. Re-check the PC home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
-3. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
-4. Verify Samsung Health heart rate and sleep sensors once Health Connect writes them; PetKit error states are untested.
-5. DONE: commute-notifier removed (LXC dir, local folder, GitHub repo).
+1. New read-only services (research done 2026-12-17, user chose the easy ones + Wallos):
+   - SABnzbd (LXC 200, `192.168.0.65:7777`, `/api?mode=queue|history&output=json&apikey=`; `SABNZBD_URL/KEY`).
+   - Overseerr 3.5.2 (LXC 302, `192.168.0.179:5055`, `X-Api-Key`, `/api/v1/request/count`, `/api/v1/request`; `OVERSEERR_URL/KEY`); pending/failed requests also fit the digest Media section.
+   - ASF (LXC 501, `192.168.0.197:1242`, `/Api/ASF`, `/Api/Bot/*`, header `Authentication: <IPCPassword>`; 5 wrong tries = temporary IP block; `ASF_URL/PASSWORD`).
+   - Wallos (LXC 104, `192.168.0.234:80`): API unverified (maybe `api/subscriptions/get_subscriptions.php` + API key from the profile page); check on the instance first.
+   - Needs the keys from the user in `/etc/homelab-bot/bot.env`.
+2. Later (not chosen yet): Zigbee2MQTT via HA (bridge state, `unavailable` devices, new-device diff, battery; only 1 device paired; check that Z2M availability is on); WireGuard (LXC 112, only SSH open, needs a read-only SSH key or a collector in the LXC, so the user must OK it).
+3. Re-check the PC home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
+4. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
+5. Verify Samsung Health heart rate and sleep once Health Connect writes them; PetKit error states untested.
 6. Watch data2 share (~97% used, 105 GiB free).
 7. Ideas: uptime-kuma and qbittorrent services, alert on LibreLink glucose data gaps.
 
