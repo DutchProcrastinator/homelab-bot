@@ -46,6 +46,7 @@ def gb(b):
 def libs():
     print("== Bibliotheken ==")
     tot = {"movie": 0, "show": 0}
+    own = {"Arjen": 0, "Marit": 0}  # owner by path: External-Marit-Plex = Marit, the rest = Arjen
     for d in get("/library/sections").get("Directory", []):
         n = get(f"/library/sections/{d['key']}/all", **{"X-Plex-Container-Start": 0, "X-Plex-Container-Size": 0}).get("totalSize", 0)
         unit = {"movie": "films", "show": "series", "artist": "artiesten"}.get(d["type"], "items")
@@ -53,11 +54,17 @@ def libs():
         if d["type"] in tot:  # file sizes: movies directly, shows via their episodes (type=4)
             q = {"X-Plex-Container-Size": 100000}
             if d["type"] == "show": q["type"] = 4
-            b = sum(p.get("size", 0) for m in get(f"/library/sections/{d['key']}/all", **q).get("Metadata", []) for me in m.get("Media", []) for p in me.get("Part", []))
+            b = 0
+            for m in get(f"/library/sections/{d['key']}/all", **q).get("Metadata", []):
+                for me in m.get("Media", []):
+                    for p in me.get("Part", []):
+                        b += p.get("size", 0)
+                        own["Marit" if "/External-Marit-Plex/" in p.get("file", "") else "Arjen"] += p.get("size", 0)
             tot[d["type"]] += b
             size = f", {gb(b)}"
         print(f"- {d['title']}: {n} {unit}{size}" + (" (scant…)" if d.get("refreshing") else ""))
     print(f"Totaal: films {gb(tot['movie'])}, series {gb(tot['show'])}, samen {gb(tot['movie'] + tot['show'])}")
+    print(f"Per eigenaar: Arjen {gb(own['Arjen'])}, Marit {gb(own['Marit'])}")
 
 
 def history():
