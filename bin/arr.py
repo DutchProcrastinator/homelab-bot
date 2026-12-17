@@ -22,6 +22,45 @@ def day(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone().strftime("%a %d %b")
 
 
+def changes(since):
+    """Imports since `since` (ISO, UTC): new vs upgraded (an import preceded by an Upgrade file deletion of the same item)."""
+    inc = "&includeMovie=true" if app == "radarr" else "&includeSeries=true&includeEpisode=true"
+    recs = get("/history?pageSize=250&sortKey=date&sortDirection=descending" + inc).get("records", [])
+    ts = lambda r: datetime.fromisoformat(r["date"].replace("Z", "+00:00"))
+    since_dt = datetime.fromisoformat(since.replace("Z", "+00:00"))
+    idk = "movieId" if app == "radarr" else "episodeId"
+    upg = {}
+    for r in recs:
+        if r["eventType"] in ("movieFileDeleted", "episodeFileDeleted") and r.get("data", {}).get("reason") == "Upgrade":
+            upg.setdefault(r[idk], []).append(ts(r))
+    groups = {}  # (kind, title) -> [episode label or None, quality]
+    for r in recs:
+        if r["eventType"] != "downloadFolderImported" or ts(r) <= since_dt:
+            continue
+        kind = "upgrade" if any(abs((ts(r) - d).total_seconds()) < 600 for d in upg.get(r[idk], [])) else "new"
+        q = r.get("quality", {}).get("quality", {}).get("name", "?")
+        if app == "radarr":
+            m = r.get("movie", {})
+            groups.setdefault((kind, f"{m.get('title', r.get('sourceTitle', '?'))} ({m['year']})" if m.get("year") else m.get("title", "?")), []).append((None, q))
+        else:
+            e = r.get("episode", {})
+            groups.setdefault((kind, r.get("series", {}).get("title", "?")), []).append(((e.get("seasonNumber", 0), e.get("episodeNumber", 0)), q))
+    for (kind, title), items in sorted(groups.items()):
+        icon = "⬆️ Upgrade" if kind == "upgrade" else "🆕 Nieuw"
+        quals = ", ".join(sorted({q for _, q in items}))
+        if app == "radarr":
+            print(f"{icon}: {title} ({quals})")
+        else:
+            eps = sorted(e for e, _ in items)
+            lab = f"S{eps[0][0]:02d}E{eps[0][1]:02d}" if len(eps) == 1 else f"{len(eps)} afl., S{eps[0][0]:02d}E{eps[0][1]:02d}-" + (f"E{eps[-1][1]:02d}" if eps[-1][0] == eps[0][0] else f"S{eps[-1][0]:02d}E{eps[-1][1]:02d}")
+            print(f"{icon}: {title} {lab} ({quals})")
+
+
+if "--changes" in sys.argv:
+    try: changes(sys.argv[sys.argv.index("--changes") + 1])
+    except Exception as e: print(f"# {app} changes failed: {type(e).__name__}", file=sys.stderr)
+    sys.exit()
+
 try:
     st = get("/system/status")
 except Exception:
