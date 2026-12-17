@@ -15,16 +15,26 @@ DROP = ("aes", "preview", "media", "mark", "src")  # no media/keys in the ledger
 
 def send(text):
     if os.environ.get("PETKIT_DRY"):
-        print("WOULD SEND:", text); return
+        print("WOULD SEND:", text); return True
     api = f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage"
     data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
-    urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+    for i in range(3):
+        try:
+            urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+            return True
+        except OSError:
+            time.sleep(3)
+    return False
 
 
 def ts_of(v):
     """PetKit gives epoch seconds, ms, or ISO-ish strings."""
     if isinstance(v, (int, float)):
         return v / 1000 if v > 1e11 else v
+    if isinstance(v, str) and v:
+        from datetime import datetime
+        try: return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+        except ValueError: return None
     return None
 
 
@@ -41,15 +51,20 @@ def errors_of(dev):
         out.append("voerbak leeg")
     if s.get("block"):
         out.append("voerpijp geblokkeerd")
-    if s.get("battery_status") == 0 and s.get("battery_power") is not None and s["battery_power"] <= 1 and not s.get("charge"):
-        out.append("batterij bijna leeg")
+    out += dev.get("event_errors") or []
     return out
 
 
 async def fetch():
+    import aiohttp
+    async with aiohttp.ClientSession() as sess:
+        return await fetch_with(sess)
+
+
+async def fetch_with(sess):
     from pypetkitapi import PetKitClient
     c = PetKitClient(os.environ["PETKIT_USER"], os.environ["PETKIT_PASS"],
-                     os.environ.get("PETKIT_REGION", "NL"), os.environ.get("PETKIT_TZ", "Europe/Amsterdam"))
+                     os.environ.get("PETKIT_REGION", "NL"), os.environ.get("PETKIT_TZ", "Europe/Amsterdam"), session=sess)
     await c.login()
     await c.get_devices_data()
     devs = []
@@ -67,7 +82,12 @@ async def fetch():
             for kind in ("feed", "eat", "move", "pet"):
                 for day in r.get(kind) or []:
                     for it in day.get("items") or []:
-                        d["events"].append(clean({"kind": kind, "day": day.get("day"), **it}))
+                        it = {**it, **(it.pop("state", None) or {})}  # completed_at/real_amount/err_code live in item.state
+                        ev = clean({"kind": kind, "day": day.get("day"), **it})
+                        d["events"].append(ev)
+                        if it.get("err_code") or it.get("result"):
+                            d.setdefault("event_errors", []).append(
+                                f"voerbeurt {it.get('name') or it.get('id')} mislukt (err {it.get('err_code')}, result {it.get('result')})")
         elif isinstance(rec, list):  # litter boxes
             for it in rec:
                 d["events"].append(clean(it.model_dump(exclude_none=True) if hasattr(it, "model_dump") else dict(it)))
@@ -130,9 +150,8 @@ def main():
     prev = set(old.get("notified", []))
     new, gone = [k for k in cur if k not in prev], [k for k in prev if k not in cur]
     msgs = [f"⚠️ PetKit {k}" for k in new] + [f"✅ PetKit opgelost: {k}" for k in gone]
-    if msgs:
-        send("\n".join(msgs))
-    snap["notified"] = list(cur)
+    # if Telegram is unreachable keep the old list so the next poll retries
+    snap["notified"] = list(cur) if not msgs or send("\n".join(msgs)) else list(prev)
     with open(lp + ".tmp", "w") as f:
         json.dump(snap, f)
     os.replace(lp + ".tmp", lp)

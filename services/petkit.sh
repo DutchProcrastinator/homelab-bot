@@ -19,7 +19,7 @@ print(f"PetKit, laatst bijgewerkt {int(age)} min geleden" + ("" if s.get("ok") e
 for dev in s.get("devices", []):
     st = dev.get("state", {})
     bits = []
-    for k, lab in (("food", "voer"), ("battery_power", "batterij"), ("battery_status", "batterijstatus"), ("block", "geblokkeerd"), ("door", "deur"), ("error_msg", "fout")):
+    for k, lab in (("food", "voer"), ("block", "geblokkeerd"), ("door", "deur"), ("error_msg", "fout")):
         if st.get(k) not in (None, ""): bits.append(f"{lab}={st[k]}")
     print(f"\n{dev['name']} ({dev.get('type')}): " + (", ".join(bits) or "geen status"))
 rows = []
@@ -33,7 +33,7 @@ if not rows: print("(leeg; de log bouwt zich op vanaf de eerste poll)")
 for r in rows:
     e = r["ev"]
     amt = next((e[k] for k in ("real_amount", "amount", "eat_weight", "add_amount") if e.get(k) is not None), None)
-    what = e.get("kind", "?") + (f" {amt}" if amt is not None else "")
+    what = e.get("kind", "?") + (f" {amt}g" if amt is not None else "")
     extra = next((str(e[k]) for k in ("desc", "name", "event", "enum_event_type", "state") if e.get(k)), "")
     print(f"{datetime.fromtimestamp(r['t']):%a %d-%m %H:%M} {r['dev']}: {what} {extra}".rstrip())
 PY
