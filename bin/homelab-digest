@@ -134,7 +134,10 @@ def health_section(morning=False):
         for en, nl in HEALTH_NL:
             if l.startswith(en):
                 if morning and en in ("steps today:", "active calories burned:", "total calories burned:"): break
-                out.append("• " + nl + l[len(en):])
+                v = l[len(en):]
+                if en.startswith("sleep"):
+                    for a, b in (("deep ", "diep "), ("light ", "licht "), ("awake ", "wakker "), ("latest session only", "alleen laatste sessie")): v = v.replace(a, b)
+                out.append("• " + nl + v)
                 break
     return out
 

@@ -8,11 +8,10 @@
 
 ## Current State
 - Clean tree on `main`, pushed, deployed.
-- Heart rate and sleep sensors in HA were `unknown` (need watch sync / a night's sleep).
+- Samsung Health sleep and heart rate work; split nights are summed from HA history (checked against the phone: 7h38m).
 - Digests (07:15 / 20:00) not yet seen as real Telegram messages.
 - data2 share ~97% used.
 
 ## Next Step
-- Tomorrow morning: `ssh root@192.168.0.42 bash /opt/homelab-bot/services/samsung-health.sh`; check sleep/heart rate, and the 07:15 digest (`bin/homelab-digest`). If missing: Health Connect → Slaap, HA app → Manage sensors.
 - Check the real digest messages, tune noise (security-update count).
 - Then new services as plugins (AdGuard, Sonarr, Radarr, Plex), Grok backend (`bin/llm.py`), PetKit.
