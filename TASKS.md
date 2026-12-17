@@ -13,14 +13,11 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 4. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
 
 
-## Waiting on user
-- PetKit: add `PETKIT_USER`, `PETKIT_PASS` (secondary account shared into the family; optional `PETKIT_REGION`=NL, `PETKIT_TZ`) to `/etc/homelab-bot/bot.env`, then run `systemctl start petkit-collect` and check `/katvoer`. Real API fields (food/error/battery semantics, event timestamps) are unverified; tune `errors_of` and `services/petkit.sh`.
-
 ## Active Bugs / Blockers
 - None.
 
 ## Recently Completed
-- [2026-12-17] PetKit: `bin/petkit-collect` (pypetkitapi in the LXC venv, timer 10 min) writes `/var/lib/homelab-bot/petkit/{latest.json,events.jsonl}`; `/katvoer` (alias `/petkit`) shows state + 7-day log; new/cleared errors are sent to Telegram immediately by the collector. Tested with fake data only, no credentials yet.
+- [2026-12-17] PetKit: `bin/petkit-collect` (pypetkitapi in the LXC venv, timer 10 min) writes `/var/lib/homelab-bot/petkit/{latest.json,events.jsonl}`; `/katvoer` (alias `/petkit`) shows state + 7-day log; new/cleared errors are sent to Telegram immediately by the collector. Live with the real account; error states untested.
 - [2026-12-17] `/backups`: rclone run stats of the PC (home + system job). Home backup exclusions added. Open (see `HANDOFF.md`): Proxmox rclone stats (PC's SSH key not accepted by the host yet); `update-custom-lxcs.log` is 0600 on the host mount, so `/updates` silently misses the LXC apt section.
 - [2026-12-15] Plugin-style services: `# command:`/`# menu:`/`# alias:` headers generate the Telegram menu, `/hulp` and aliases. Commute imported (`services/commute.sh`, `bin/commute.py`); commute-notifier timers on the LXC removed (`/opt/commute-notifier` and the `commute-notifier` project left in place, now unused).
 - [2026-12-15] Telegram command menu: `MENU` in `bin/homelab-bot` is registered with `setMyCommands` at startup and also generates `/hulp`. Underscore forms (`/pc_ai`, `/add_calendar`) map to hyphens. New aliases `/gezondheid`, `/stappen`, `/slaap`, `/hartslag`, `/reistijd`, `/botgebruik`, `/updates`. New command: add it to `MENU`.
