@@ -12,7 +12,7 @@
 
 ## Next Step
 1. Grok backend in `bin/llm.py` (`llm()` chain codex → claude → agy).
-2. `update-custom-lxcs.log` is 0644 again (checked from the LXC mount 2026-12-17); the `update-apps.manual*.log` files are 0600, so manual runs under umask 077 are the culprit. Optional: confirm on the host (needs explicit permission).
+2. DONE (host checked read-only 2026-12-17, with permission): `update-custom-lxcs.log` is 0644 and the root cron appends with `>>` (keeps perms, cron umask 022); only the manual `update-apps.manual*.log` files are 0600 (shell umask 077). No recurring cause; if it recurs, `chmod 644` the file.
 3. Re-check home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
 4. Digest change keys now ignore numbers for PC lines (not SMART), so drifting disk %/peaks/security counts are reported once. Still open: user review of real messages; the 'USB audio' journal line is the next noise candidate.
 Files: `bin/llm.py`, `bin/homelab-digest`.
