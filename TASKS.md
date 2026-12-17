@@ -21,7 +21,8 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
-- [2026-12-17] `/asf` (`bin/asf.py` + `services/asf.sh`): ASF version/update, uptime, per-bot farming state, games left, wallet. `ASF_URL/PASSWORD` in bot.env (password read once from LXC 501 ASF.json with the user's permission). Verified on the real API from the LXC. Open: how far back ASF's logs go.
+- [2026-12-17] `/asf` (`bin/asf.py` + `services/asf.sh`): ASF version/update, uptime, per-bot farming state, games left, wallet. `ASF_URL/PASSWORD` in bot.env (password read once from LXC 501 ASF.json with the user's permission). Verified on the real API from the LXC. Logs go back to 2026-10-25 (10 archived files on LXC 501 in `/home/asf/ArchiSteamFarm/logs/`, 2.4 MB; one per ASF restart).
+- [2026-12-17] `bin/asf-collect` + `asf-collect.timer` (10 min): parses ASF's current log (`/Api/NLog/File`) into `/var/lib/homelab-bot/asf/sessions.json` (farming runs: start, end, games, cards, interruptions, names); `/asf` shows totals + last 5 runs. Backfill of archived logs open: `asf-collect --file <log>` per file once they are copied to the LXC (needs host/SSH access to LXC 501; SSH from the PC/LXC to 192.168.0.197 fails host-key verification).
 - [2026-12-17] `/plex` (`bin/plex.py` + `services/plex.sh`): streams now, library sizes, 7-day watch history per user. Verified on the real API from the LXC (no streams active at the time).
 - [2026-12-17] Digest: 🎬 Media section (new + upgraded movies/episodes from Radarr/Sonarr since the previous scheduled digest; manual /digest shows 24h). Tested on the LXC with older windows (real history); a live run with fresh imports not yet seen.
 - [2026-12-17] `/sonarr` and `/radarr` (`bin/arr.py` + thin services): library, upcoming (7/30 days), queue, recent imports, health (AllowedHosts warning ignored). Verified on the real APIs from the LXC.

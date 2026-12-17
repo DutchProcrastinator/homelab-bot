@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Collect ASF card-farming runs from ASF's log into /var/lib/homelab-bot/asf/sessions.json. Stdlib only.
+Default: fetch the current log via the IPC API (ASF_URL/ASF_PASSWORD). `--file <log>` parses an archived log file (backfill).
+A run = first "We have a total of N games (M cards) left to farm" while idle .. "Farming finished!". Deduped by bot + start."""
+import json, os, re, sys, urllib.request
+from datetime import datetime
+
+DIR = os.environ.get("ASF_DATA", "/var/lib/homelab-bot/asf")
+F = DIR + "/sessions.json"
+TS = "%Y-%m-%d %H:%M:%S"
+dur = re.compile(r"(\d+) (hour|minute|second)")
+
+
+def lines():
+    if len(sys.argv) > 2 and sys.argv[1] == "--file":
+        return open(sys.argv[2], errors="replace").read().splitlines()
+    base, pw = os.environ.get("ASF_URL", "").rstrip("/"), os.environ.get("ASF_PASSWORD", "")
+    if not base or not pw:
+        sys.exit("ASF_URL/ASF_PASSWORD not set")
+    req = urllib.request.Request(base + "/Api/NLog/File?count=1000000", headers={"Authentication": pw})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)["Result"]["Content"]
+
+
+def parse(ls):
+    """-> (sessions {key: dict}, names {appid: name}, first_ts, last_ts)"""
+    sess, names, cur = {}, {}, {}
+    first = last = None
+    for ln in ls:
+        p = ln.split("|", 4)
+        if len(p) < 5 or p[2] not in ("INFO", "WARN", "ERROR"):
+            continue
+        ts, bot, msg = p[0], p[3], p[4]
+        first, last = first or ts, ts
+        for m in re.finditer(r"(\d{4,}) \(([^)]+)\)", msg):
+            if "farming" in msg.lower():
+                names[m.group(1)] = m.group(2)
+        s = cur.get(bot)
+        m = re.search(r"Farm\(\) We have a total of (\d+) games \((\d+) cards\) left to farm", msg)
+        if m:
+            if s is None:
+                s = cur[bot] = {"bot": bot, "start": ts, "end": None, "games": int(m.group(1)), "cards": int(m.group(2)), "left": int(m.group(2)), "appids": [], "interruptions": 0, "playtime_s": 0}
+                sess[bot + "|" + ts] = s
+            s["left"] = int(m.group(2))
+            s["games"], s["cards"] = max(s["games"], int(m.group(1))), max(s["cards"], int(m.group(2)))
+            continue
+        if s is None:
+            continue
+        m = re.search(r"Now farming: (.+)", msg)
+        if m:
+            for a in re.findall(r"\b(\d{4,})\b", re.sub(r"\([^)]*\)", "", m.group(1))):
+                if a not in s["appids"]:
+                    s["appids"].append(a)
+        elif "LoggedInElsewhere" in msg or "Account is currently being used" in msg:
+            s["interruptions"] += 1
+        elif "Finished farming:" in msg and "after" in msg:
+            sec = {"hour": 3600, "minute": 60, "second": 1}
+            s["playtime_s"] += sum(int(n) * sec[u] for n, u in dur.findall(msg.split("after", 1)[1]))
+        elif "Farming finished!" in msg:
+            s["end"], s["left"] = ts, 0
+            cur.pop(bot)
+        s["last_seen"] = ts
+    return sess, names, first, last
+
+
+sess, names, first, last = parse(lines())
+db = json.load(open(F)) if os.path.exists(F) else {"sessions": {}, "names": {}}
+db["names"].update(names)
+for k, s in sess.items():
+    s.setdefault("last_seen", s["start"])
+    db["sessions"][k] = s
+# an open run that vanished from a restarted log: close it at its last sighting
+for k, s in db["sessions"].items():
+    if s["end"] is None and k not in sess and first and s["start"] < first:
+        s["end"], s["note"] = s.get("last_seen", s["start"]), "log restarted"
+os.makedirs(DIR, exist_ok=True)
+json.dump(db, open(F + ".tmp", "w"), indent=1)
+os.replace(F + ".tmp", F)
+print(f"{len(sess)} runs in this log, {len(db['sessions'])} in ledger ({first} .. {last})")
