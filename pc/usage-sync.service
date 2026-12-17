@@ -5,3 +5,4 @@ Description=Copy Claude/Antigravity token stats of this PC to the homelab LXC
 Type=oneshot
 ExecStart=%h/Documents/Projects/homelab-bot/pc/sync-usage-to-lxc
 ExecStartPost=-%h/Documents/Projects/homelab-bot/pc/sync-heronite-to-lxc
+ExecStartPost=-%h/Documents/Projects/homelab-bot/pc/sync-backup-stats-to-lxc

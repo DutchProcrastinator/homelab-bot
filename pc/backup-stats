@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Print stats (JSON) of the recent rclone backup runs on this machine, read-only.
+
+Start, end and result come from the systemd journal; files, bytes, deletions and errors from the rclone log
+(needs --log-level INFO) between those times. No file names or paths are included in the output.
+"""
+import bisect, json, os, re, socket, subprocess, time
+
+KEEP = 40          # runs per job
+DAYS = 14
+JOBS = [  # name, unit, user unit?, log
+    ("home", "rclone-backup.service", True, "~/.local/log/rclone-backup.log"),
+    ("systeem", "rclone-system-backup.service", False, "/var/log/rclone-system-backup.log"),
+]
+STARTING = "7d4958e842da4a758f6c1cdc7b36dcc5"
+DONE = "39f53479d3a045ac8e11786248231fbf"     # "Finished ..." of a oneshot
+RESULT = "d9b373ed55a64feb8242e02dbe79a49c"   # "Failed with result ..."
+UNITS = {"B": 1, "KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40}
+STAMP = re.compile(r"(\d{4}/\d\d/\d\d \d\d:\d\d:\d\d) (\w+) *: ?(.*)")
+BYTES = re.compile(r"Transferred:\s+([\d.]+) ([KMGT]?i?B) / ")
+
+
+def runs_of(unit, user):
+    cmd = ["journalctl", "-u", unit, f"MESSAGE_ID={STARTING}", f"MESSAGE_ID={DONE}", f"MESSAGE_ID={RESULT}",
+           "--since", f"-{DAYS}d", "-o", "json", "--no-pager"]
+    if user: cmd.insert(1, "--user")
+    out, runs = subprocess.run(cmd, capture_output=True, text=True, timeout=60).stdout, []
+    for line in out.splitlines():
+        e = json.loads(line)
+        t = int(e["__REALTIME_TIMESTAMP"]) / 1e6
+        if e["MESSAGE_ID"] == STARTING:
+            runs.append({"start": t, "end": None, "result": "unknown"})  # stays unknown after a crash/power loss
+        elif runs and runs[-1]["end"] is None:
+            runs[-1].update(end=t, result="success" if e["MESSAGE_ID"] == DONE else e.get("UNIT_RESULT", "failed"))
+    state = subprocess.run(["systemctl"] + ["--user"] * user + ["is-active", unit], capture_output=True, text=True).stdout.strip()
+    if runs and runs[-1]["end"] is None and state == "activating": runs[-1]["result"] = "running"
+    return runs[-KEEP:]
+
+
+def add_log(runs, path):
+    """Fill files/bytes/deleted/errors per run; leaves them absent when the log is unreadable or does not cover the run."""
+    try: f = open(os.path.expanduser(path), errors="replace")
+    except OSError: return
+    starts = [int(r["start"]) for r in runs]
+    cur, step, cache = None, 0, {}
+    with f:
+        for line in f:
+            m = STAMP.match(line)
+            if m:
+                s = m[1]
+                if s not in cache: cache = {s: time.mktime(time.strptime(s, "%Y/%m/%d %H:%M:%S"))}
+                i = bisect.bisect_right(starts, cache[s]) - 1
+                r = runs[i] if i >= 0 and (runs[i]["end"] is None or cache[s] <= runs[i]["end"] + 1) else None
+                if r is not cur:
+                    if cur: cur["bytes"] += step
+                    cur, step = r, 0
+                    if cur:
+                        for k in ("files", "bytes", "deleted", "errors"): cur.setdefault(k, 0)
+                if not cur: continue
+                level, msg = m[2], m[3]
+                if "Starting transaction limiter" in msg:  # next rclone process: its counters restart at 0
+                    cur["bytes"] += step; step = 0
+                elif level == "INFO" and re.search(r": Copied \((new|replaced existing|server-side copy)", msg): cur["files"] += 1
+                elif level == "INFO" and msg.endswith(": Deleted"): cur["deleted"] += 1
+                elif level == "ERROR" and not msg.startswith("Attempt "): cur["errors"] += 1
+            elif cur:
+                b = BYTES.match(line)
+                if b:
+                    v = float(b[1]) * UNITS.get(b[2], 1)
+                    step = v
+    if cur: cur["bytes"] += step
+
+
+jobs = {}
+for name, unit, user, log in JOBS:
+    runs = runs_of(unit, user)
+    add_log(runs, log)
+    for r in runs:
+        r["start"] = int(r["start"]); r["end"] = r["end"] and int(r["end"])
+        if "bytes" in r: r["bytes"] = int(r["bytes"])
+    jobs[name] = runs
+print(json.dumps({"host": socket.gethostname(), "label": "PC", "ts": int(time.time()), "jobs": jobs}))
