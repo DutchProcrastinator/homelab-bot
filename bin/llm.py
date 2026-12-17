@@ -1,7 +1,7 @@
 """Shared LLM helper: tries CLI backends in order and returns the first non-empty answer.
 
 llm(prompt, data, timeout, order) -> str, "" when every backend failed.
-Env: LLM_ORDER (default "codex,claude,agy,grok"), CODEX_BIN, CLAUDE_BIN, AGY_BIN, GROK_BIN, CLAUDE_MODEL (default haiku).
+Env: LLM_ORDER (default "codex,claude,agy,grok"), CODEX_BIN, CLAUDE_BIN, AGY_BIN, GROK_BIN (the Cursor `agent` CLI), GROK_MODEL (default grok-4.7-medium), CLAUDE_MODEL (default haiku).
 `data` is passed as data on stdin (agy ignores stdin, so it is appended to the prompt). Backends run
 tool-less or read-only in an empty temp dir. Never raises.
 """
@@ -45,10 +45,9 @@ def _agy(prompt, data, timeout):
 
 
 def _grok(prompt, data, timeout):
-    # xAI Grok Build CLI (`grok login --device-auth` once on the host). stdin is undocumented, so data goes in the prompt.
-    # No --always-approve: tool calls are not auto-approved in headless mode.
-    p = _run([_bin("GROK_BIN", "grok"), "-p", f"{prompt}\n\n{data}", "--output-format", "plain", "--max-turns", "1",
-              "--no-auto-update", "--no-subagents", "--no-memory", "--no-plan", "--disable-web-search"], None, timeout)
+    # Cursor Agent CLI (`agent`, logged in on the host) with a Grok model; ask mode = read-only Q&A.
+    p = _run([_bin("GROK_BIN", "agent"), "-p", "--mode", "ask", "--trust", "--output-format", "text",
+              "--model", os.environ.get("GROK_MODEL", "grok-4.7-medium"), f"{prompt}\n\n{data}"], None, timeout)
     return p.stdout if p.returncode == 0 else ""
 
 
