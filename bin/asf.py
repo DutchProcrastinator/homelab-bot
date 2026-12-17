@@ -36,3 +36,24 @@ for name, b in bots.items():
     if b.get("WalletBalance"):
         cur = {1: "USD", 2: "GBP", 3: "EUR"}.get(b.get("WalletCurrency"), "")
         print(f"  Wallet: {b['WalletBalance'] / 100:.2f} {cur}".rstrip())
+
+# Farming runs from the ledger written by bin/asf-collect
+try:
+    db = json.load(open(os.environ.get("ASF_DATA", "/var/lib/homelab-bot/asf") + "/sessions.json"))
+except (OSError, ValueError):
+    db = None
+if db and db["sessions"]:
+    runs = sorted(db["sessions"].values(), key=lambda r: r["start"])
+    P = "%Y-%m-%d %H:%M:%S"
+    hm = lambda sec: f"{int(sec) // 3600}h{int(sec) % 3600 // 60:02d}"
+    done = [r for r in runs if r["end"]]
+    print(f"\nFarming runs since {runs[0]['start'][:10]}: {len(runs)} ({len(done)} finished), "
+          f"{sum(r['games'] for r in runs)} games, {sum(r['cards'] - r['left'] for r in runs)} cards, "
+          f"{hm(sum((datetime.strptime(r['end'], P) - datetime.strptime(r['start'], P)).total_seconds() for r in done))} total")
+    for r in runs[-5:]:
+        a = datetime.strptime(r["start"], P)
+        end = datetime.strptime(r["end"], P) if r["end"] else None
+        names = ", ".join(db["names"].get(i, i) for i in r["appids"][:4]) or "?"
+        wall = hm((end - a).total_seconds()) if end else "running"
+        extra = f", {r['interruptions']} interruptions" if r["interruptions"] else ""
+        print(f"  {a:%a %d %b %H:%M}: {r['games']} game(s), {r['cards'] - r['left']}/{r['cards']} cards, {wall}{extra} ({names})")

@@ -1,0 +1,7 @@
+[Unit]
+Description=Poll ASF log (card farming runs)
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homelab-bot/bot.env
+ExecStart=/opt/homelab-bot/bin/asf-collect
