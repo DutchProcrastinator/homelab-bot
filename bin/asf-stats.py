@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ASF farming statistics from the ledger written by bin/asf-collect. No LLM, stdlib only, linear in the number of runs.
-Usage: asf-stats.py [--days N]  (default: everything)"""
+Usage: asf-stats.py [N|--days N]  (default: everything)"""
 import json, os, sys
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -11,8 +11,9 @@ try:
 except (OSError, ValueError):
     print("No ASF ledger yet (asf-collect has not run)"); sys.exit()
 runs = sorted(db["sessions"].values(), key=lambda r: r["start"])
-if "--days" in sys.argv:
-    cut = (datetime.now() - timedelta(days=int(sys.argv[sys.argv.index("--days") + 1]))).strftime(P)
+args = [a for a in sys.argv[1:] if a != "--days"]
+if args and args[0].isdigit():
+    cut = (datetime.now() - timedelta(days=int(args[0]))).strftime(P)
     runs = [r for r in runs if r["start"] >= cut]
 if not runs:
     print("No farming runs recorded"); sys.exit()
