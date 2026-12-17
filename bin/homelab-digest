@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Digest. Scheduled: `homelab-digest morning` (07:15: agenda, weather, changes) and `homelab-digest evening` (20:00: only important
-changes, no message when nothing changed). Changes = PC findings, Proxmox guests down/updater failures, library reservations/loans.
+changes, no message when nothing changed). Changes = PC findings, Proxmox guests down/updater failures, library reservations/loans, new/upgraded movies and episodes (Radarr/Sonarr).
 The manual /digest (--print) shows everything: glucose, usage, traffic, ...
 
 Env: BOT_TOKEN, CHAT_ID, DIGEST_STATE (/var/lib/homelab-bot/digest.json).
@@ -27,6 +27,16 @@ MIN_DELTA = 0.5  # percentage points
 def svc(name):
     r = subprocess.run(["bash", os.path.join(SERVICES, name + ".sh")], capture_output=True, text=True, timeout=60)
     return r.stdout.splitlines()
+
+
+def media_section(since):
+    """New and upgraded movies/episodes (Radarr/Sonarr imports) since `since` (ISO UTC)."""
+    out = []
+    for app in ("radarr", "sonarr"):
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "arr.py"), app, "--changes", since],
+                           capture_output=True, text=True, timeout=60)
+        out += [l for l in r.stdout.splitlines() if l.strip()]
+    return out
 
 
 def agenda_section(days=2, tomorrow_only=False):
@@ -339,6 +349,9 @@ def build(print_all):
     try: bib, bib_sig = biblio_section(state.get("bib"))
     except Exception: bib, bib_sig = [], state.get("bib")
     if bib: out += ["📚 Bibliotheek"] + bib + [""]
+    try: md = media_section((datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    except Exception: md = []
+    if md: out += ["🎬 Media (24u)"] + ["• " + l for l in md] + [""]
     try:
         tm = datetime.date.today() + datetime.timedelta(days=1)
         wx = weather.report(weather.place_on(tm), tm, 6, 23, label=weather.DAYS[tm.weekday()])
@@ -398,6 +411,11 @@ def build_auto(mode):
     try: bib, bib_sig = biblio_section(state.get("bib"))
     except Exception: bib, bib_sig = [], state.get("bib")
     if bib: out += ["📚 Bibliotheek"] + bib + [""]
+    now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since = state.get("media") or (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try: md = media_section(since)
+    except Exception: md, now_iso = [], since  # failed: retry the same window next time
+    if md: out += ["🎬 Media"] + ["• " + l for l in md] + [""]
     pc = []
     for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
         name = os.path.basename(d)
@@ -415,7 +433,7 @@ def build_auto(mode):
         new_seen += [k for k, _ in items]
         fresh = [t for k, t in items if k not in seen]
         if fresh: out += [title] + ["• " + t for t in fresh] + [""]
-    return "\n".join(out).strip(), {**state, "smart": new_smart, "bib": bib_sig, "seen": new_seen}
+    return "\n".join(out).strip(), {**state, "smart": new_smart, "bib": bib_sig, "seen": new_seen, "media": now_iso}
 
 
 def send(text):
