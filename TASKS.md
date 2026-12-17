@@ -4,7 +4,7 @@
 Bootstrap: minimal listener that answers one fixed command on the LXC.
 
 ## Immediate Next Steps
-0. Install `pve/backup-stats` on the Proxmox host (code done, see `HANDOFF.md`). (then: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
+0. (Proxmox backup stats done; next: Grok backend, AdGuard/Sonarr/Radarr/Plex stats.) (then: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
 1. User tests free-text questions in Telegram (`@your_homelab_bot`), e.g. 'hoe is mijn glucose?'.
 3. Future to-do:
    - Samsung Health: DONE via HA companion app (Health Connect sensors `sensor.sm_s948b_*`), see `services/samsung-health.sh`. Heart rate and sleep sensors stay unknown until Samsung Health writes them to Health Connect (watch sync / after a night's sleep); verify.
