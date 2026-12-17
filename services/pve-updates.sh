@@ -14,12 +14,15 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]")
 def read(n):
     p = os.path.join(D, n)
     try: return ANSI.sub("", open(p, errors="replace").read()), os.path.getmtime(p)
+    except PermissionError:
+        unreadable.append(n); return None, None
     except OSError: return None, None
 def ago(t):
     m = int((time.time() - t) / 60)
     return f"{m // 1440}d {m % 1440 // 60}u geleden" if m >= 1440 else f"{m // 60}u {m % 60}m geleden"
 def recent(t): return t is not None and time.time() - t < 26 * 3600
 out = []
+unreadable = []
 
 txt, mt = read("unattended-upgrades.log")
 if txt is not None:
@@ -59,5 +62,6 @@ if txt is not None and (not BRIEF or recent(mt)):
             out += [f"  ! CT {r[0]} {r[1]}: {r[2]} {r[3] if len(r) > 3 else ''}".strip() for r in bad]
     elif not BRIEF:
         out.append(f"App-updates (community-scripts): geen samenvatting gevonden, laatst gelogd {ago(mt)}")
+out += [f"  ! {n} niet leesbaar (rechten op de host), dus niet meegenomen" for n in unreadable]
 print("\n".join(out))
 PY

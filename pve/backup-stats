@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Runs on the Proxmox host: JSON stats of the recent rclone-proxmox-backup runs, read-only.
+
+Start, end and result come from the systemd journal; files, bytes, deletions and errors from rclone's last
+progress/summary block and its ERROR lines in the same journal (needs --log-level INFO). No file names are output.
+Usage: backup-stats [OUTPUT.json]   (prints to stdout without argument; writes atomically with mode 0644)
+"""
+import json, os, re, socket, subprocess, sys, time
+
+UNIT = "rclone-proxmox-backup.service"
+KEEP, DAYS = 40, 14
+STARTING = "7d4958e842da4a758f6c1cdc7b36dcc5"
+DONE = "39f53479d3a045ac8e11786248231fbf"
+RESULT = "d9b373ed55a64feb8242e02dbe79a49c"
+UNITS = {"B": 1, "KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40}
+BYTES = re.compile(r"^Transferred:\s+([\d.]+)\s*([KMGT]?i?B) / ", re.M)
+FILES = re.compile(r"^Transferred:\s+(\d+) / \d+", re.M)
+DELETED = re.compile(r"^Deleted:\s+(\d+) \(files\)", re.M)
+
+
+def text(m):
+    return m if isinstance(m, str) else bytes(m).decode("utf-8", "replace")
+
+
+out = subprocess.run(["journalctl", "-u", UNIT, "--since", f"-{DAYS}d", "-o", "json", "--no-pager"],
+                     capture_output=True, text=True, timeout=120).stdout
+runs, cur = [], None
+for line in out.splitlines():
+    e = json.loads(line)
+    t, mid, msg = int(e["__REALTIME_TIMESTAMP"]) / 1e6, e.get("MESSAGE_ID"), text(e.get("MESSAGE", ""))
+    if mid == STARTING:
+        cur = {"start": int(t), "end": None, "result": "unknown", "errors": 0, "_stats": None}
+        runs.append(cur)
+    elif cur is None:
+        continue
+    elif mid in (DONE, RESULT) and cur["end"] is None:
+        cur.update(end=int(t), result="success" if mid == DONE else e.get("UNIT_RESULT", "failed"))
+    elif cur["end"] is None or t <= cur["end"] + 1:
+        if re.match(r"ERROR\s*:", msg) and not msg.startswith("ERROR : Attempt "): cur["errors"] += 1
+        elif "Elapsed time:" in msg and BYTES.search(msg): cur["_stats"] = msg
+state = subprocess.run(["systemctl", "is-active", UNIT], capture_output=True, text=True).stdout.strip()
+if runs and runs[-1]["end"] is None and state == "activating": runs[-1]["result"] = "running"
+for r in runs:
+    s = r.pop("_stats")
+    if not s:
+        del r["errors"]
+        continue
+    b, f, d = BYTES.search(s), FILES.search(s), DELETED.search(s)
+    r.update(files=int(f[1]) if f else 0, bytes=int(float(b[1]) * UNITS.get(b[2], 1)), deleted=int(d[1]) if d else 0)
+doc = json.dumps({"host": socket.gethostname(), "label": "Proxmox", "ts": int(time.time()),
+                  "jobs": {"gdrive": runs[-KEEP:]}})
+if len(sys.argv) > 1:
+    tmp = sys.argv[1] + ".tmp"
+    with open(tmp, "w") as fh: fh.write(doc + "\n")
+    os.chmod(tmp, 0o644); os.replace(tmp, sys.argv[1])
+else:
+    print(doc)

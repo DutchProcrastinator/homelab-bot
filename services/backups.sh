@@ -7,7 +7,9 @@
 # alias: backup
 set -euo pipefail
 d="${BACKUP_DATA:-/var/lib/homelab-bot/backups}"
-python3 - "$d" <<'PY'
+# Proxmox host writes its own JSON (pve/backup-stats, cron every 30 min) into the read-only log mount
+extra="${PVE_BACKUP_JSON:-/mnt/pve-update-logs/backup-stats.json}"
+python3 - "$d" "$extra" <<'PY'
 import glob, json, os, sys, time
 DAYS = "ma di wo do vr za zo".split()
 RES = {"success": "✅", "running": "🔄", "signal": "⏹️", "unknown": "❔"}
@@ -28,7 +30,7 @@ def data(r):
     if r.get("errors"): s += f", {r['errors']} fouten"
     return s
 now, shown = time.time(), False
-for p in sorted(glob.glob(os.path.join(sys.argv[1], "*.json"))):
+for p in sorted(glob.glob(os.path.join(sys.argv[1], "*.json"))) + [sys.argv[2]]:
     try: st = json.load(open(p))
     except (OSError, ValueError): continue
     for name, runs in st["jobs"].items():
