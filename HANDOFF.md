@@ -5,8 +5,8 @@
 - The user gave `user` read access (ACL) to `/var/log/rclone-system-backup.log`, so the system job has counts too.
 - PC home backup: 7 exclusions added to `~/.config/rclone/exclude-list.txt` (Firefox `storage.sqlite`, `AlternateServices.bin`, `weave/`; Claude `terminal-shell-integration/`, `.claude/sessions/`, `.claude/shell-snapshots/`; Trilium `log/`). Old list: `exclude-list.txt.bak-2026-12-17`. Listing diff: exactly 49 files newly skipped. No real backup has run with it yet.
 
-## PetKit (17 Dec)
-- Code deployed, timer active, collector idle until `PETKIT_USER`/`PETKIT_PASS` are in bot.env. Untested against the real API (login may demand an emailed code; then use a secondary account/see `request_login_code` in pypetkitapi).
+## PetKit (17 Dec, done)
+- `bin/petkit-collect` (10-min timer) + `services/petkit.sh` (`/katvoer`, `/petkit`) + `systemd/petkit-collect.*`. Live against the real account (device: FRESH ELEMENT SOLO, type d4, mains-powered, so no battery rule). Errors go to Telegram from the collector itself. Not yet seen in Telegram; error states (`food==0`, `block`, `error_*`, feed `err_code`/`result`) never triggered, so unverified.
 
 ## Current State
 - Clean tree on `main`, pushed, deployed. All scheduled digests since 15 Dec ran without errors; their content is not reviewed.
@@ -17,4 +17,4 @@
 2. Find what resets `update-custom-lxcs.log` to 0600 (not logrotate: no config; likely created by a manual run under umask 077, the cron line only appends).
 3. **Home backup**: 16:05 run on 17 Dec succeeded with the exclusions. Re-check after a few runs with the new exclusions (`/backups`, or `grep ERROR ~/.local/log/rclone-backup.log`). Firefox `permissions.sqlite` and `places.sqlite` (bookmarks, history) and Claude session files can still change mid-upload; they were kept because they are real data.
 4. Review real digest messages with the user and tune noise (security-update count).
-5. New services: AdGuard, Sonarr, Radarr, Plex; then PetKit, Grok backend (`bin/llm.py`).
+5. New services: AdGuard, Sonarr, Radarr, Plex; then Grok backend (`bin/llm.py`).

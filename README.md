@@ -37,3 +37,6 @@ bash, python3 (stdlib), systemd, curl, Claude Code CLI.
 `AGENTS.md` (rules), `TASKS.md`, `DECISIONS.md`, `HANDOFF.md`.
 
 License: GPL-3.0-or-later.
+
+## PetKit
+`/katvoer` (alias `/petkit`) shows the feeder state and the last 7 days of feedings. `bin/petkit-collect` polls the unofficial PetKit cloud every 10 minutes (`PETKIT_USER`, `PETKIT_PASS`, optional `PETKIT_REGION`/`PETKIT_TZ` in `bot.env`) and sends a Telegram message on a new error.
