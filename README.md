@@ -46,3 +46,5 @@ License: GPL-3.0-or-later.
 
 ## PetKit
 `/katvoer` (alias `/petkit`) shows the feeder state and the last 7 days of feedings. `bin/petkit-collect` polls the unofficial PetKit cloud every 10 minutes (`PETKIT_USER`, `PETKIT_PASS`, optional `PETKIT_REGION`/`PETKIT_TZ` in `bot.env`) and sends a Telegram message on a new error.
+
+`/asf` shows ArchiSteamFarm status (bots, farming progress, wallet) plus the last farming runs; `/asf-stats [days]` gives history (totals, cards/hour, per week, per game) without an LLM. Set `ASF_URL`/`ASF_PASSWORD` (IPCPassword) in `bot.env`. `bin/asf-collect` (10-minute timer) turns the ASF log into `/var/lib/homelab-bot/asf/sessions.json`; `asf-collect --file <log>` imports an archived log.
