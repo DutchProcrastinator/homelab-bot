@@ -4,7 +4,7 @@
 Verify the deployed features in Telegram and reduce digest noise.
 
 ## Immediate Next Steps
-1. User tries in Telegram: `/vraag-grok hoe laat is het?`, `/plex`, `/sonarr`, `/radarr`, `/adguard`, `/katvoer`, `/backups`, the digest Media section, and free text ('hoe is mijn glucose?').
+1. DONE (2026-12-17, user): Telegram checks of Grok (`/vraag-grok`) and the deployed commands work.
 2. Re-check the PC home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
 3. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
 4. Verify Samsung Health heart rate and sleep sensors once Health Connect writes them; PetKit error states are untested.
