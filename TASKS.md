@@ -17,6 +17,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-17] `/sonarr` and `/radarr` (`bin/arr.py` + thin services): library, upcoming (7/30 days), queue, recent imports, health (AllowedHosts warning ignored). Verified on the real APIs from the LXC.
 - [2026-12-17] `services/adguard.sh` (`/adguard`): AdGuard Home stats via REST at 192.168.0.35. Verified on the real API.
 - [2026-12-17] PetKit: `bin/petkit-collect` (pypetkitapi in the LXC venv, timer 10 min) writes `/var/lib/homelab-bot/petkit/{latest.json,events.jsonl}`; `/katvoer` (alias `/petkit`) shows state + 7-day log; new/cleared errors are sent to Telegram immediately by the collector. Live with the real account; error states untested.
 - [2026-12-17] `/backups`: rclone run stats of the PC (home + system job). Home backup exclusions added. Open (see `HANDOFF.md`): Proxmox rclone stats (PC's SSH key not accepted by the host yet); `update-custom-lxcs.log` is 0600 on the host mount, so `/updates` silently misses the LXC apt section.
