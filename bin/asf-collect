@@ -39,7 +39,7 @@ def parse(ls):
         m = re.search(r"Farm\(\) We have a total of (\d+) games \((\d+) cards\) left to farm", msg)
         if m:
             if s is None:
-                s = cur[bot] = {"bot": bot, "start": ts, "end": None, "games": int(m.group(1)), "cards": int(m.group(2)), "left": int(m.group(2)), "appids": [], "interruptions": 0, "playtime_s": 0}
+                s = cur[bot] = {"bot": bot, "start": ts, "end": None, "games": int(m.group(1)), "cards": int(m.group(2)), "left": int(m.group(2)), "appids": [], "interruptions": 0, "playtime_s": 0, "per_game": {}}
                 sess[bot + "|" + ts] = s
             s["left"] = int(m.group(2))
             s["games"], s["cards"] = max(s["games"], int(m.group(1))), max(s["cards"], int(m.group(2)))
@@ -55,7 +55,11 @@ def parse(ls):
             s["interruptions"] += 1
         elif "Finished farming:" in msg and "after" in msg:
             sec = {"hour": 3600, "minute": 60, "second": 1}
-            s["playtime_s"] += sum(int(n) * sec[u] for n, u in dur.findall(msg.split("after", 1)[1]))
+            t = sum(int(n) * sec[u] for n, u in dur.findall(msg.split("after", 1)[1]))
+            s["playtime_s"] += t
+            g = re.search(r"Finished farming: (\d+)", msg)
+            if g:
+                s["per_game"][g.group(1)] = s["per_game"].get(g.group(1), 0) + t
         elif "Farming finished!" in msg:
             s["end"], s["left"] = ts, 0
             cur.pop(bot)
