@@ -17,6 +17,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
+- [2026-12-17] `services/adguard.sh` (`/adguard`): AdGuard Home stats via REST at 192.168.0.35. Tested with a fake API; real run waits for `ADGUARD_*` in bot.env.
 - [2026-12-17] PetKit: `bin/petkit-collect` (pypetkitapi in the LXC venv, timer 10 min) writes `/var/lib/homelab-bot/petkit/{latest.json,events.jsonl}`; `/katvoer` (alias `/petkit`) shows state + 7-day log; new/cleared errors are sent to Telegram immediately by the collector. Live with the real account; error states untested.
 - [2026-12-17] `/backups`: rclone run stats of the PC (home + system job). Home backup exclusions added. Open (see `HANDOFF.md`): Proxmox rclone stats (PC's SSH key not accepted by the host yet); `update-custom-lxcs.log` is 0600 on the host mount, so `/updates` silently misses the LXC apt section.
 - [2026-12-15] Plugin-style services: `# command:`/`# menu:`/`# alias:` headers generate the Telegram menu, `/hulp` and aliases. Commute imported (`services/commute.sh`, `bin/commute.py`); commute-notifier timers on the LXC removed (`/opt/commute-notifier` and the `commute-notifier` project left in place, now unused).
