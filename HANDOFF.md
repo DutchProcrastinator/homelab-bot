@@ -6,7 +6,7 @@
 - PC home backup: 7 exclusions added to `~/.config/rclone/exclude-list.txt` (Firefox `storage.sqlite`, `AlternateServices.bin`, `weave/`; Claude `terminal-shell-integration/`, `.claude/sessions/`, `.claude/shell-snapshots/`; Trilium `log/`). Old list: `exclude-list.txt.bak-2026-12-17`. Listing diff: exactly 49 files newly skipped. No real backup has run with it yet.
 
 ## Sonarr/Radarr (17 Dec, done)
-- `/sonarr`, `/radarr` live on `https://sonarr|radarr.rjenvoogt.nl`, keys in bot.env. Output checked on the LXC; not yet seen in Telegram. Upcoming/queue-error paths untested (nothing upcoming or queued at the time). Digest shows new/upgraded imports (🎬 Media). Keywords `series`, `films` route free text there; Plex next.
+- `/sonarr`, `/radarr` live on `https://sonarr|radarr.rjenvoogt.nl`, keys in bot.env. Output checked on the LXC; not yet seen in Telegram. Upcoming/queue-error paths untested (nothing upcoming or queued at the time). Digest shows new/upgraded imports (🎬 Media; `bin/arr.py --changes`, `media_section` in `bin/homelab-digest`; not yet seen live with fresh imports). Keywords `series`, `films` route free text there; Plex next.
 
 ## AdGuard (17 Dec, done)
 - `services/adguard.sh` (`/adguard`) live on the real API (v1.0.2). AdGuard Home is at `192.168.0.35:80` (basic auth, found by probing `/control/status`). `ADGUARD_*` set in bot.env. Not yet seen in Telegram; consider an alert/digest line. Note: almost all queries come from one client (192.168.1.66), probably the router/another subnet.
