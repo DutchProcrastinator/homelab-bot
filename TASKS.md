@@ -1,17 +1,16 @@
 # TASKS.md — Project State & Continuity Tracker
 
 ## Current Focus
-Bootstrap: minimal listener that answers one fixed command on the LXC.
+Verify the deployed features in Telegram and reduce digest noise.
 
 ## Immediate Next Steps
-0. (Proxmox backup stats done; next: Grok backend, AdGuard/Sonarr/Radarr/Plex stats.) (then: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
-1. User tests free-text questions in Telegram (`@your_homelab_bot`), e.g. 'hoe is mijn glucose?'.
-3. Future to-do:
-   - Samsung Health: DONE via HA companion app (Health Connect sensors `sensor.sm_s948b_*`), see `services/samsung-health.sh`. Heart rate and sleep sensors stay unknown until Samsung Health writes them to Health Connect (watch sync / after a night's sleep); verify.
-   - Heronite (play stats). Game launcher on the PC, data in `~/.local/share/heronite/local_library/`: `sessions.json` (per game: startedAt/endedAt/elapsedSeconds), `library.json` (titles, large), `running.json`, `status-history.json`. Plan: `pc/` timer summarizes (hours per game, last 7 days, currently running) to a small JSON and copies it to the LXC like `sync-usage-to-lxc`. Never copy `~/.config/heronite/rclone.conf` (token).
-   - PetKit feeder notification. Unofficial cloud API via community libs `pypetkitapi` (used by the HACS PetKit integration) or `petkitaio` (pip, async); login with a secondary PetKit account shared into the family, poll feeder state/feed log, notify on new feed or low food. Unofficial, can break. Credentials only in `/etc/homelab-bot/bot.env`.
-4. Ideas: more service scripts (uptime-kuma, qbittorrent, commute-notifier), alert on LibreLink glucose data gaps.
-
+1. User tries in Telegram: `/vraag-grok hoe laat is het?`, `/plex`, `/sonarr`, `/radarr`, `/adguard`, `/katvoer`, `/backups`, the digest Media section, and free text ('hoe is mijn glucose?').
+2. Re-check the PC home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
+3. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
+4. Verify Samsung Health heart rate and sleep sensors once Health Connect writes them; PetKit error states are untested.
+5. Cleanup: remove the unused `/opt/commute-notifier` on the LXC and the `commute-notifier` project (look first).
+6. Watch data2 share (~97% used, 105 GiB free).
+7. Ideas: uptime-kuma and qbittorrent services, alert on LibreLink glucose data gaps.
 
 ## Active Bugs / Blockers
 - None.
