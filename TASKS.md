@@ -4,7 +4,7 @@
 Bootstrap: minimal listener that answers one fixed command on the LXC.
 
 ## Immediate Next Steps
-0. (none queued; next: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
+0. Proxmox rclone stats in `/backups`, see `HANDOFF.md`. (then: Grok backend, AdGuard/Sonarr/Radarr/Plex stats)
 1. User tests free-text questions in Telegram (`@your_homelab_bot`), e.g. 'hoe is mijn glucose?'.
 3. Future to-do:
    - Samsung Health: DONE via HA companion app (Health Connect sensors `sensor.sm_s948b_*`), see `services/samsung-health.sh`. Heart rate and sleep sensors stay unknown until Samsung Health writes them to Health Connect (watch sync / after a night's sleep); verify.
@@ -17,7 +17,7 @@ Bootstrap: minimal listener that answers one fixed command on the LXC.
 - None.
 
 ## Recently Completed
-- [2026-12-17] `/backups`: rclone run stats of the PC (home + system job). Open: Proxmox rclone stats (needs host permission); file counts of the PC system job need read access to `/var/log/rclone-system-backup.log`; `update-custom-lxcs.log` is 0600 on the host mount, so `/updates` silently misses the LXC apt section.
+- [2026-12-17] `/backups`: rclone run stats of the PC (home + system job). Home backup exclusions added. Open (see `HANDOFF.md`): Proxmox rclone stats (PC's SSH key not accepted by the host yet); `update-custom-lxcs.log` is 0600 on the host mount, so `/updates` silently misses the LXC apt section.
 - [2026-12-15] Plugin-style services: `# command:`/`# menu:`/`# alias:` headers generate the Telegram menu, `/hulp` and aliases. Commute imported (`services/commute.sh`, `bin/commute.py`); commute-notifier timers on the LXC removed (`/opt/commute-notifier` and the `commute-notifier` project left in place, now unused).
 - [2026-12-15] Telegram command menu: `MENU` in `bin/homelab-bot` is registered with `setMyCommands` at startup and also generates `/hulp`. Underscore forms (`/pc_ai`, `/add_calendar`) map to hyphens. New aliases `/gezondheid`, `/stappen`, `/slaap`, `/hartslag`, `/reistijd`, `/botgebruik`, `/updates`. New command: add it to `MENU`.
 - [2026-12-15] Samsung Health: `services/samsung-health.sh` reads HA REST (`HA_URL`, `HA_TOKEN` in bot.env); Gezondheid section in manual and morning digest. Steps and calories verified; heart rate and sleep not yet seen.
