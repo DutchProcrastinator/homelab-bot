@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Copy the stats of this PC's rclone backup runs (times, result, counts; no file names) to the homelab LXC.
+set -euo pipefail
+host="${HOMELAB_HOST:-root@192.168.0.42}"
+dest="/var/lib/homelab-bot/backups"
+out="$(mktemp)"; trap 'rm -f "$out"' EXIT
+python3 "$(dirname "$(readlink -f "$0")")/backup-stats" >"$out"
+ssh -o BatchMode=yes "$host" "mkdir -p $dest && cat >$dest/.$(hostname).tmp && chmod 644 $dest/.$(hostname).tmp && mv $dest/.$(hostname).tmp $dest/$(hostname).json" <"$out"

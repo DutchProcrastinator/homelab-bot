@@ -26,3 +26,4 @@
 - [2026-12-15] Scheduled digests report only changes (PC, Proxmox down/updater failures, library); morning adds agenda + weather, evening skips minor items (git, security updates). No afternoon message. Manual `/digest` unchanged.
 
 - 2026-12-15: Samsung Health data comes from Home Assistant (companion app Health Connect sensors, read via HA REST from the LXC), not a custom Android app or cloud API (none exists). Needs `HA_URL`/`HA_TOKEN` in `/etc/homelab-bot/bot.env`.
+- 2026-12-17: Backup run stats are parsed from the systemd journal and the existing rclone log instead of changing the backup scripts: works retroactively, also covers failed and interrupted runs, and cannot break a backup. Only counts are sent, no file names.
