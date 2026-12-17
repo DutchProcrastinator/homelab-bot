@@ -1,13 +1,13 @@
 """Shared LLM helper: tries CLI backends in order and returns the first non-empty answer.
 
 llm(prompt, data, timeout, order) -> str, "" when every backend failed.
-Env: LLM_ORDER (default "codex,claude,agy"), CODEX_BIN, CLAUDE_BIN, AGY_BIN, CLAUDE_MODEL (default haiku).
+Env: LLM_ORDER (default "codex,claude,agy,grok"), CODEX_BIN, CLAUDE_BIN, AGY_BIN, GROK_BIN, CLAUDE_MODEL (default haiku).
 `data` is passed as data on stdin (agy ignores stdin, so it is appended to the prompt). Backends run
 tool-less or read-only in an empty temp dir. Never raises.
 """
 import json, os, shutil, subprocess, sys, tempfile
 
-DEFAULT_ORDER = "codex,claude,agy"
+DEFAULT_ORDER = "codex,claude,agy,grok"
 SYSTEM = "Je bent een beknopte assistent."
 
 
@@ -44,7 +44,15 @@ def _agy(prompt, data, timeout):
     return j.get("response", "") if j.get("status") == "SUCCESS" else ""
 
 
-BACKENDS = {"codex": _codex, "claude": _claude, "agy": _agy}
+def _grok(prompt, data, timeout):
+    # xAI Grok Build CLI (`grok login --device-auth` once on the host). stdin is undocumented, so data goes in the prompt.
+    # No --always-approve: tool calls are not auto-approved in headless mode.
+    p = _run([_bin("GROK_BIN", "grok"), "-p", f"{prompt}\n\n{data}", "--output-format", "plain", "--max-turns", "1",
+              "--no-auto-update", "--no-subagents", "--no-memory", "--no-plan", "--disable-web-search"], None, timeout)
+    return p.stdout if p.returncode == 0 else ""
+
+
+BACKENDS = {"codex": _codex, "claude": _claude, "agy": _agy, "grok": _grok}
 
 
 def llm(prompt, data, timeout=90, order=None):

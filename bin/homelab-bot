@@ -66,7 +66,7 @@ def describe(name):
 
 
 def ask(prompt, stdin, timeout=120, order=None):
-    """One LLM call via llm.py (default order codex, claude, agy; tool-less, ~600 tokens on claude). "" when all fail."""
+    """One LLM call via llm.py (default order codex, claude, agy, grok; tool-less, ~600 tokens on claude). "" when all fail."""
     return llm(prompt, stdin, timeout, order)
 
 
@@ -130,7 +130,7 @@ def ask_llm(question, order=None):
               "over het huis/homelab. Beslaat de data maar een deel van de dag of periode, zeg dat dan kort. Noem alleen de belangrijkste cijfers, geen volledige lijsten.")
     answer = ask(prompt, f"DATA:\n{ctx}\n\n{history_text(hist)}VRAAG:\n{question}\n", order=order)
     if not answer:
-        return "Geen AI-antwoord beschikbaar (codex, claude en agy faalden). Probeer /<service> voor de ruwe data."
+        return "Geen AI-antwoord beschikbaar (codex, claude, agy en grok faalden). Probeer /<service> voor de ruwe data."
     HISTORY.append((time.time(), question, answer, picked))
     return answer
 
@@ -213,7 +213,7 @@ def set_menu():
         print(f"setMyCommands failed: {e!r}", flush=True)
 
 
-BACKENDS = ("codex", "claude", "agy")
+BACKENDS = ("codex", "claude", "agy", "grok")
 CAL_FILE = os.environ.get("CALENDARS_FILE", "/etc/homelab-bot/calendars.json")
 
 
@@ -321,10 +321,10 @@ def handle(text):
         return bib_run(cmd[1:], rest)
     if cmd == "/vraag":
         q = text.split(None, 1)[1] if len(text.split(None, 1)) > 1 else ""
-        return (ask_llm(q, order=backend) if q else "Gebruik: /vraag[-codex|-claude|-agy] <vraag>")
+        return (ask_llm(q, order=backend) if q else "Gebruik: /vraag[-codex|-claude|-agy|-grok] <vraag>")
     if cmd in ("/start", "/help"):
         return ("Commando's (tik / voor het menu):\n" + "\n".join(f"/{c} - {d}" for c, d in menu())
-                + "\n\nOok: /<service> voor ruwe uitvoer. Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude of agy "
+                + "\n\nOok: /<service> voor ruwe uitvoer. Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude, agy of grok "
                 "(bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'hoeveel stappen heb ik gezet?'.")
     if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):
         return run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "homelab-digest"), "--print"], timeout=120, env=env)
