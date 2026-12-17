@@ -7,7 +7,7 @@ rsync -a --delete --exclude .git "$here"/bin "$here"/services "$here"/systemd "$
 ssh "$host" 'mkdir -p /etc/homelab-bot
 cp /opt/homelab-bot/systemd/*.service /opt/homelab-bot/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
-[ -f /etc/homelab-bot/bot.env ] && systemctl enable --now homelab-alerts.timer && systemctl enable --now homelab-digest.timer && systemctl enable --now proxmox-collect.timer && systemctl enable --now pc-collect.timer && systemctl enable --now homelab-digest-morning.timer; systemctl disable --now homelab-forecast-morning.timer homelab-forecast-afternoon.timer 2>/dev/null || true; rm -f /etc/systemd/system/homelab-forecast* /etc/systemd/system/homelab-digest.service; systemctl daemon-reload
+[ -f /etc/homelab-bot/bot.env ] && systemctl enable --now homelab-alerts.timer && systemctl enable --now homelab-digest.timer && systemctl enable --now proxmox-collect.timer && systemctl enable --now pc-collect.timer && systemctl enable --now homelab-digest-morning.timer && systemctl enable --now petkit-collect.timer; systemctl disable --now homelab-forecast-morning.timer homelab-forecast-afternoon.timer 2>/dev/null || true; rm -f /etc/systemd/system/homelab-forecast* /etc/systemd/system/homelab-digest.service; systemctl daemon-reload
 [ -f /etc/homelab-bot/router.env ] && systemctl enable router-traffic-collect.service && systemctl restart router-traffic-collect.service
 if [ -f /etc/homelab-bot/bot.env ]; then systemctl enable homelab-bot.service && systemctl restart homelab-bot.service && systemctl is-active homelab-bot.service
 else echo "no /etc/homelab-bot/bot.env yet: service installed but not started"; fi'

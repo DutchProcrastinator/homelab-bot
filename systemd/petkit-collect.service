@@ -1,0 +1,7 @@
+[Unit]
+Description=Poll PetKit cloud (feeder state, feed log, error alerts)
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homelab-bot/bot.env
+ExecStart=/opt/homelab-bot/bin/petkit-collect
