@@ -421,7 +421,8 @@ def build_auto(mode):
         name = os.path.basename(d)
         h, new_smart[name] = pc_health(name, d, old_smart.get(name, {}))
         # LLM wording of journal lines varies per run: key on the first two words so a repeat is not "new"
-        pc += [(f"{name.capitalize()}: " + (" ".join(x.split()[:3]) if x.startswith("Journal:") else x), x) for x in h if not x.startswith("Afgelopen 24u") and (morning or not is_minor(x))]
+        # numbers drift every run (disk %, peaks, update counts): ignore them in the key, except for SMART where a new count is the news
+        pc += [(f"{name.capitalize()}: " + (" ".join(x.split()[:3]) if x.startswith("Journal:") else x if x.startswith("SMART") else re.sub(r"\d+(?:[.,]\d+)?", "#", x)), x) for x in h if not x.startswith("Afgelopen 24u") and (morning or not is_minor(x))]
     px = svc("proxmox")
     px_l = [(l, l) for l in px[:1] + [l for l in px if l.startswith(("Gestopt", "Proxmox API"))]]  # count line, guests down
     kern = re.search(r"kernel (\S+)", "".join(px[1:2]))
