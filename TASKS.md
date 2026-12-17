@@ -8,7 +8,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 2. Re-check the PC home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
 3. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
 4. Verify Samsung Health heart rate and sleep sensors once Health Connect writes them; PetKit error states are untested.
-5. Cleanup: remove the unused `/opt/commute-notifier` on the LXC and the `commute-notifier` project (look first).
+5. Cleanup: `/opt/commute-notifier` on the LXC and the local `commute-notifier` folder are already gone; only the GitHub repo `commute-notifier` remains (delete only with the user's OK).
 6. Watch data2 share (~97% used, 105 GiB free).
 7. Ideas: uptime-kuma and qbittorrent services, alert on LibreLink glucose data gaps.
 
