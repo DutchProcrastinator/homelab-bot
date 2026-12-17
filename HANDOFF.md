@@ -5,6 +5,9 @@
 - The user gave `arjen` read access (ACL) to `/var/log/rclone-system-backup.log`, so the system job has counts too.
 - PC home backup: 7 exclusions added to `~/.config/rclone/exclude-list.txt` (Firefox `storage.sqlite`, `AlternateServices.bin`, `weave/`; Claude `terminal-shell-integration/`, `.claude/sessions/`, `.claude/shell-snapshots/`; Trilium `log/`). Old list: `exclude-list.txt.bak-2026-12-17`. Listing diff: exactly 49 files newly skipped. No real backup has run with it yet.
 
+## PetKit (17 Dec)
+- Code deployed, timer active, collector idle until `PETKIT_USER`/`PETKIT_PASS` are in bot.env. Untested against the real API (login may demand an emailed code; then use a secondary account/see `request_login_code` in pypetkitapi).
+
 ## Current State
 - Clean tree on `main`, pushed, deployed. All scheduled digests since 15 Dec ran without errors; their content is not reviewed.
 - data2 share was ~97% used on 15 Dec.

@@ -1,0 +1,144 @@
+#!/opt/homelab-bot/venv/bin/python
+"""Poll the PetKit cloud (unofficial, pypetkitapi) and keep a snapshot + 7-day event ledger.
+
+Env (bot.env): PETKIT_USER, PETKIT_PASS, optional PETKIT_REGION (NL), PETKIT_TZ (Europe/Amsterdam),
+BOT_TOKEN/CHAT_ID (immediate Telegram message on a new error), PETKIT_DIR (/var/lib/homelab-bot/petkit),
+PETKIT_DRY=1 (print instead of send), PETKIT_FAKE=<file> (read a snapshot instead of the cloud, for tests).
+Writes PETKIT_DIR/latest.json, events.jsonl (deduped by key, pruned to 8 days).
+"""
+import asyncio, json, os, sys, time, urllib.parse, urllib.request
+
+D = os.environ.get("PETKIT_DIR", "/var/lib/homelab-bot/petkit")
+KEEP = 8 * 86400
+DROP = ("aes", "preview", "media", "mark", "src")  # no media/keys in the ledger
+
+
+def send(text):
+    if os.environ.get("PETKIT_DRY"):
+        print("WOULD SEND:", text); return
+    api = f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
+    urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+
+
+def ts_of(v):
+    """PetKit gives epoch seconds, ms, or ISO-ish strings."""
+    if isinstance(v, (int, float)):
+        return v / 1000 if v > 1e11 else v
+    return None
+
+
+def clean(o):
+    return {k: v for k, v in o.items() if v is not None and not any(k.startswith(p) for p in DROP)}
+
+
+def errors_of(dev):
+    """List of human-readable problems for one device snapshot."""
+    s, out = dev.get("state") or {}, []
+    if s.get("error_code") or s.get("error_msg") or s.get("error_detail"):
+        out.append("fout " + " ".join(str(x) for x in (s.get("error_code"), s.get("error_msg") or s.get("error_detail")) if x))
+    if s.get("food") == 0:
+        out.append("voerbak leeg")
+    if s.get("block"):
+        out.append("voerpijp geblokkeerd")
+    if s.get("battery_status") == 0 and s.get("battery_power") is not None and s["battery_power"] <= 1 and not s.get("charge"):
+        out.append("batterij bijna leeg")
+    return out
+
+
+async def fetch():
+    from pypetkitapi import PetKitClient
+    c = PetKitClient(os.environ["PETKIT_USER"], os.environ["PETKIT_PASS"],
+                     os.environ.get("PETKIT_REGION", "NL"), os.environ.get("PETKIT_TZ", "Europe/Amsterdam"))
+    await c.login()
+    await c.get_devices_data()
+    devs = []
+    for did, e in c.petkit_entities.items():
+        nfo = getattr(e, "device_nfo", None)
+        if nfo is None:  # pets
+            continue
+        d = {"id": did, "name": getattr(e, "name", None) or getattr(nfo, "device_name", None) or str(did),
+             "type": getattr(nfo, "device_type", None), "events": []}
+        st = getattr(e, "state", None)
+        d["state"] = st.model_dump(exclude_none=True) if st is not None else {}
+        rec = getattr(e, "device_records", None)
+        if rec is not None and hasattr(rec, "model_dump"):
+            r = rec.model_dump(exclude_none=True)
+            for kind in ("feed", "eat", "move", "pet"):
+                for day in r.get(kind) or []:
+                    for it in day.get("items") or []:
+                        d["events"].append(clean({"kind": kind, "day": day.get("day"), **it}))
+        elif isinstance(rec, list):  # litter boxes
+            for it in rec:
+                d["events"].append(clean(it.model_dump(exclude_none=True) if hasattr(it, "model_dump") else dict(it)))
+        devs.append(d)
+    return devs
+
+
+def ledger(devs, now):
+    path = os.path.join(D, "events.jsonl")
+    rows, seen = [], set()
+    try:
+        for line in open(path):
+            r = json.loads(line)
+            if now - r["t"] < KEEP and r["key"] not in seen:
+                rows.append(r); seen.add(r["key"])
+    except (OSError, ValueError):
+        pass
+    for d in devs:
+        for ev in d["events"]:
+            t = next((ts_of(ev.get(k)) for k in ("completed_at", "end_time", "start_time", "eat_end_time", "eat_start_time", "timestamp") if ts_of(ev.get(k))), None)
+            if t is None or now - t > KEEP:
+                continue
+            key = f"{d['id']}:{ev.get('id') or ev.get('event_id') or json.dumps(ev, sort_keys=True)}"
+            if key not in seen:
+                seen.add(key); rows.append({"key": key, "t": t, "dev": d["name"], "ev": ev})
+        d.pop("events")
+    rows.sort(key=lambda r: r["t"])
+    with open(path + ".tmp", "w") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+    os.replace(path + ".tmp", path)
+
+
+def main():
+    if not os.environ.get("PETKIT_FAKE") and not (os.environ.get("PETKIT_USER") and os.environ.get("PETKIT_PASS")):
+        return  # not configured yet
+    os.makedirs(D, exist_ok=True)
+    now = time.time()
+    lp = os.path.join(D, "latest.json")
+    try:
+        old = json.load(open(lp))
+    except (OSError, ValueError):
+        old = {}
+    try:
+        if os.environ.get("PETKIT_FAKE"):
+            devs = json.load(open(os.environ["PETKIT_FAKE"]))
+        else:
+            devs = asyncio.run(fetch())
+        ledger(devs, now)
+        snap = {"ts": now, "ok": True, "devices": devs}
+    except Exception as e:
+        snap = {"ts": old.get("ts", 0), "ok": False, "error": f"{type(e).__name__}: {e}"[:300],
+                "fail_since": old.get("fail_since") or now, "devices": old.get("devices", []), "notified": old.get("notified", [])}
+    # immediate message on a new problem; recovery notice when it clears
+    cur = {}
+    for d in snap["devices"]:
+        for m in errors_of(d):
+            cur[f"{d['name']}: {m}"] = 1
+    if not snap["ok"] and now - snap["fail_since"] > 1800:  # cloud/login failing for 30+ min
+        cur["PetKit-koppeling: " + snap["error"]] = 1
+    prev = set(old.get("notified", []))
+    new, gone = [k for k in cur if k not in prev], [k for k in prev if k not in cur]
+    msgs = [f"⚠️ PetKit {k}" for k in new] + [f"✅ PetKit opgelost: {k}" for k in gone]
+    if msgs:
+        send("\n".join(msgs))
+    snap["notified"] = list(cur)
+    with open(lp + ".tmp", "w") as f:
+        json.dump(snap, f)
+    os.replace(lp + ".tmp", lp)
+    if not snap["ok"]:
+        print(snap["error"], file=sys.stderr); sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
