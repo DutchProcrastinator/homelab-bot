@@ -193,7 +193,7 @@ MENU_HEAD = [("vandaag", "Dagoverzicht van alles")]
 MENU_TAIL = [
     ("pc_ai", "AI-samenvatting van de PC"),
     ("verleng", "Verleng boeken [--dry-run|--all|--days N]"),
-    ("zoek", "Zoek in de bibliotheek <onderwerp>"), ("interesse", "Bibliotheek: interesse"), ("verlanglijst", "Bibliotheek: verlanglijst"),
+    ("reserveringen", "Bibliotheek: reserveringen (live)"), ("zoek", "Zoek in de bibliotheek <onderwerp>"), ("interesse", "Bibliotheek: interesse"), ("verlanglijst", "Bibliotheek: verlanglijst"),
     ("boetes", "Bibliotheek: boetes"), ("historie", "Bibliotheek: historie"), ("reserveer", "Bibliotheek: reserveer"),
     ("annuleer", "Bibliotheek: annuleer"), ("pauzeer", "Bibliotheek: pauzeer"), ("ophaalplek", "Bibliotheek: ophaalplek"),
     ("controle", "Bibliotheek: controle"), ("bib", "Bibliotheek-commando <commando>"),
@@ -278,8 +278,10 @@ def remove_calendar(text):
 
 # Library CLI (bibliotheekmb-reserveringen) passthrough. Fixed commands only, never reached via free text/LLM.
 # Args go to argv (no shell); only whitelisted subcommands; output/notify flags are refused.
-BIB_CMDS = {"verleng", "zoek", "interesse", "thuis", "reserveer", "annuleer", "pauzeer", "ophaalplek", "boetes", "historie", "verlanglijst", "controle"}
+BIB_CMDS = {"reserveringen", "verleng", "zoek", "interesse", "thuis", "reserveer", "annuleer", "pauzeer", "ophaalplek", "boetes", "historie", "verlanglijst", "controle"}
 BIB_BAD = ("--json", "--notify", "--quiet")
+BIB_JSON = "/var/lib/homelab-bot/bibliotheek.json"
+BIB_CHANGES = {"annuleer", "reserveer", "pauzeer", "ophaalplek"}  # refresh the reservations cache afterwards
 
 
 def bib_run(sub, argline):
@@ -294,7 +296,15 @@ def bib_run(sub, argline):
         return "Die optie is niet toegestaan via de bot."
     base = os.environ.get("BIB_DIR", "/opt/bibliotheekmb")
     env = {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": base + "/browsers", "BIB_CREDENTIALS": "/etc/bibliotheekmb/credentials"}
-    return run([base + "/.venv/bin/python", base + "/bin/bibliotheekmb", sub, *args], timeout=180, env=env) or "(geen uitvoer)"
+    py = [base + "/.venv/bin/python", base + "/bin/bibliotheekmb"]
+    if sub == "reserveringen":  # live; --notify updates the cache /bibliotheek reads without swallowing change alerts
+        args = ["--json", BIB_JSON, "--notify"]
+    out = run([*py, sub, *args], timeout=180, env=env) or "(geen uitvoer)"
+    refresh = (["reserveringen", "--json", BIB_JSON, "--notify", "--quiet"] if sub in BIB_CHANGES
+               else ["thuis", "--json", "/var/lib/homelab-bot/thuis.json", "--quiet"] if sub == "verleng" else None)
+    if refresh:  # in the background, so the reply isn't delayed
+        subprocess.Popen([*py, *refresh], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return out
 
 
 def handle(text):
