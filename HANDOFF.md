@@ -8,7 +8,7 @@
 
 ## Current State
 - `/games` verified on the LXC with real data (sessions since 2026-12-06), not yet seen in Telegram. Status-change and "Nu bezig" paths not yet exercised live.
-- Today / 7-day real playtime fills from the sync deltas (started 2026-12-18 18:15); tested with fake rows only. FFXVI shows 8u21 in 14 days vs 3u44 of local sessions in 30 days: may be play elsewhere or sessions lost on Steam restarts, unverified.
+- Today / 7-day real playtime fills from the sync deltas (started 2026-12-18 18:15); tested with fake rows only. 14-day real playtime confirmed plausible by the user (2026-12-18). FFXVI 8u21 vs 3u44 local sessions: the user came from a Windows PC, so the local Steam log (from 2026-12-06) misses earlier play.
 - Playnite's own playtime under Wine is seconds (steam:// hand-off), so it is ignored; non-Steam games launched via Playnite are not counted yet.
 - Clean tree on `main`, pushed, deployed.
 
