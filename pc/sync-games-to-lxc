@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Copy this PC's game data (Playnite library + local Steam play sessions, see playnite_snapshot.py) to the homelab LXC
+# and keep a growing history there (/var/lib/homelab-bot/games). Sends only game titles, states and times; no account data.
+set -euo pipefail
+host="${HOMELAB_HOST:-root@192.168.0.42}"
+dest="/var/lib/homelab-bot/games"
+here="$(cd "$(dirname "$0")" && pwd)"
+snap="$(mktemp)"; trap 'rm -f "$snap"' EXIT
+python3 "$here/playnite_snapshot.py" >"$snap"
+ssh -o BatchMode=yes "$host" "mkdir -p $dest"
+scp -q -o BatchMode=yes "$snap" "$host:$dest/new.json"
+# merge: append-only session ledger (survives Steam log rotation), status changes vs the previous snapshot, title cache
+ssh -o BatchMode=yes "$host" python3 - "$dest" <<'PY'
+import json, sys, os, urllib.request
+d = sys.argv[1]
+new = json.load(open(f"{d}/new.json"))
+try: old = json.load(open(f"{d}/latest.json"))
+except (OSError, ValueError): old = {}
+try: names = json.load(open(f"{d}/names.json"))
+except (OSError, ValueError): names = {}
+for s in new["sessions"] + new["running"]:  # uninstalled apps have no local name: ask the public store API once
+    a = s["appid"]
+    if s["title"] == f"app {a}" and a not in names:
+        try:
+            r = json.load(urllib.request.urlopen(f"https://store.steampowered.com/api/appdetails?appids={a}&filters=basic", timeout=10))
+            names[a] = r[a]["data"]["name"] if r[a].get("success") else None
+        except Exception: continue
+    if names.get(a): s["title"] = names[a]
+json.dump(names, open(f"{d}/names.json.tmp", "w")); os.replace(f"{d}/names.json.tmp", f"{d}/names.json")
+def append(name, rows, key):
+    p, seen = f"{d}/{name}.jsonl", set()
+    if os.path.exists(p):
+        for l in open(p):
+            try: seen.add(key(json.loads(l)))
+            except ValueError: pass
+    with open(p, "a") as f:
+        for r in rows:
+            if key(r) not in seen: f.write(json.dumps(r) + "\n"); seen.add(key(r))
+append("sessions", new["sessions"], lambda r: (r["appid"], r["start"]))
+if old.get("library"):  # first snapshot only sets the baseline
+    was = {g["id"]: g for g in old["library"]}
+    ch = [{"at": new["at"], "id": g["id"], "title": g["name"], "from": was[g["id"]]["status"], "status": g["status"]}
+          for g in new["library"] if g["id"] in was and was[g["id"]]["status"] != g["status"]]
+    ch += [{"at": new["at"], "id": g["id"], "title": g["name"], "from": None, "status": "toegevoegd"}
+           for g in new["library"] if g["id"] not in was]
+    append("status-changes", ch, lambda r: (r["id"], r["at"]))
+os.replace(f"{d}/new.json", f"{d}/latest.json")
+PY
