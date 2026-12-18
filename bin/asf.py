@@ -2,7 +2,8 @@
 """Read-only ArchiSteamFarm stats via its IPC API. Stdlib only.
 Reads ASF_URL and ASF_PASSWORD (header `Authentication`) from the environment."""
 import json, os, sys, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import asf_wallet as W
 
 base, pw = os.environ.get("ASF_URL", "").rstrip("/"), os.environ.get("ASF_PASSWORD", "")
 if not base or not pw:
@@ -33,9 +34,21 @@ for name, b in bots.items():
     elif b["IsConnectedAndLoggedOn"]:
         line += f", {len(cf['GamesToFarm'])} games with cards left"
     print(line)
-    if b.get("WalletBalance"):
-        cur = {1: "USD", 2: "GBP", 3: "EUR"}.get(b.get("WalletCurrency"), "")
-        print(f"  Wallet: {b['WalletBalance'] / 100:.2f} {cur}".rstrip())
+    if b.get("WalletBalance") or b.get("WalletBalanceDelayed"):
+        cur = W.CUR.get(b.get("WalletCurrency"), "")
+        pend = b.get("WalletBalanceDelayed", 0)
+        print(f"  Wallet: {W.money(b.get('WalletBalance', 0), cur)}" + (f" (+{W.money(pend, cur)} pending)" if pend else ""))
+
+# Wallet history from the ledger written by bin/asf-collect (all wallet money = card sales)
+hist = W.rows()
+if hist:
+    now = datetime.now().astimezone()
+    parts = []
+    for label, since in (("today", now.strftime("%Y-%m-%d")), ("7 days", (now - timedelta(days=7)).isoformat(timespec="seconds")),
+                         ("this month", now.strftime("%Y-%m")), ("this year", now.strftime("%Y")), ("total", "")):
+        e, s, cur = W.changes(since)
+        parts.append(f"{W.money(e, cur, plus=True)} {label}" + (f" (spent {W.money(s, cur)})" if s else ""))
+    print(f"  Card sales: {', '.join(parts)} (tracked since {hist[0]['ts'][:10]})")
 
 # Farming runs from the ledger written by bin/asf-collect
 try:

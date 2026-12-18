@@ -1,5 +1,8 @@
 # HANDOFF.md
 
+## Completed (2026-12-18)
+- Steam wallet tracking (`bin/asf_wallet.py`, ledger `asf/wallet.jsonl` from `asf-collect`): income per period in `/asf`, morning digest 💰 Steam line. Deployed; first row recorded (history starts today).
+
 ## Completed (2026-12-17)
 - `/asf` (`bin/asf.py`, `services/asf.sh`): ASF status via IPC API (`ASF_URL`/`ASF_PASSWORD` in bot.env on the LXC).
 - `bin/asf-collect` + `systemd/asf-collect.{service,timer}` (10 min): farming-run ledger `/var/lib/homelab-bot/asf/sessions.json` from `/Api/NLog/File`; `--file <log>` for archived logs. Tested on a 97 MB log (<2 s).
