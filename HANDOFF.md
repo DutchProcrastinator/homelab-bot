@@ -1,6 +1,7 @@
 # HANDOFF.md
 
 ## Completed (2026-12-18)
+- ASF backfill done: 2024 + 2026 archived logs imported (70 runs since 2024-09-25), archive in `/var/lib/homelab-bot/asf/archive/` on the LXC. ASF host reachable as `grawl@192.168.0.197` (key from the PC; not from the LXC).
 - Steam wallet tracking (`bin/asf_wallet.py`, ledger `asf/wallet.jsonl` from `asf-collect`): income per period in `/asf`, morning digest 💰 Steam line. Deployed; first row recorded (history starts today).
 
 ## Completed (2026-12-17)
@@ -12,7 +13,6 @@
 
 ## Current State
 - Clean tree on `main`, pushed, deployed. No known failures. `/asf` and `/asf-stats` verified on the LXC, not yet seen in Telegram.
-- Ledger only covers 14 Dec onwards; ASF logs on LXC 501 go back to 2026-10-25 (10 archived files). Backfill postponed by the user (needs the files copied to the LXC; SSH to 192.168.0.197 fails host-key verification, Proxmox host access needs permission each time).
 - Use `python3 -m py_compile` for Python files; `bash -n` only for shell scripts.
 - data2 share ~97% used (105 GiB free).
 

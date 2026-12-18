@@ -10,7 +10,6 @@ Verify the deployed features in Telegram and reduce digest noise.
    - ASF (LXC 501, `192.168.0.197:1242`, `/Api/ASF`, `/Api/Bot/*`, header `Authentication: <IPCPassword>`; 5 wrong tries = temporary IP block; `ASF_URL/PASSWORD`).
    - Wallos (LXC 104, `192.168.0.234:80`): API unverified (maybe `api/subscriptions/get_subscriptions.php` + API key from the profile page); check on the instance first.
    - Needs the keys from the user in `/etc/homelab-bot/bot.env`.
-2. Later: ASF log backfill (user postponed, 2026-12-17): user collects the 10 archived logs (25 Oct–13 Dec, from LXC 501 `/home/asf/ArchiSteamFarm/logs/`) in a folder; copy to the LXC, run `asf-collect --file <log>` oldest first, check run counts, `/asf-stats` then covers the whole history.
 3. Later (not chosen yet): Zigbee2MQTT via HA (bridge state, `unavailable` devices, new-device diff, battery; only 1 device paired; check that Z2M availability is on); WireGuard (LXC 112, only SSH open, needs a read-only SSH key or a collector in the LXC, so the user must OK it).
 3. Re-check the PC home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
 4. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
@@ -22,6 +21,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
+- [2026-12-18] ASF log backfill: 10 archived 2026 logs (14 Oct–13 Dec) + 11 logs of an older 2024 install (25 Sep–11 Nov 2024) fetched via `grawl@192.168.0.197` (key-based SSH from the PC; files in its home dir and `~/ASF/logs/`), kept on the LXC in `/var/lib/homelab-bot/asf/archive/`, imported oldest first: ledger 6 → 70 runs, 581 cards, 741 h (backup `sessions.json.bak-2026-12-18`). `/asf-stats` per-day average now over active farming days (the 2024–2026 gap skewed it).
 - [2026-12-18] Steam wallet tracking: `bin/asf_wallet.py`, `asf-collect` logs balance + pending to `/var/lib/homelab-bot/asf/wallet.jsonl` on change; `/asf` shows card-sale income (today, 7 days, month, year, total; spending separate); morning digest 💰 Steam line when money was added since the previous morning. History starts 2026-12-18 (no wallet data in ASF logs). Verified on the LXC; a real income line not yet seen.
 - [2026-12-17] `/asf-stats` (`bin/asf-stats.py` + `services/asf-stats.sh`, optional days arg): totals, avg per run, cards/hour, longest run, interruptions, per week, per game; pure Python on the ledger. Collector tested on a 97 MB log (<2 s).
 - [2026-12-17] `/asf` (`bin/asf.py` + `services/asf.sh`): ASF version/update, uptime, per-bot farming state, games left, wallet. `ASF_URL/PASSWORD` in bot.env (password read once from LXC 501 ASF.json with the user's permission). Verified on the real API from the LXC. Logs go back to 2026-10-25 (10 archived files on LXC 501 in `/home/asf/ArchiSteamFarm/logs/`, 2.4 MB; one per ASF restart).
