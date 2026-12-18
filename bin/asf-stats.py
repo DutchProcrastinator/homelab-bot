@@ -24,11 +24,13 @@ done = [r for r in runs if r["end"]]
 cards = lambda r: r["cards"] - r["left"]
 tot_s, tot_c = sum(wall(r) for r in done), sum(r["cards"] for r in done)
 span = (dt(runs[-1]["start"]) - dt(runs[0]["start"])).days + 1
+# days on which a run was active (long gaps without ASF, e.g. 2024 -> 2026, would make a calendar-day average meaningless)
+active = {(dt(r["start"]) + timedelta(days=i)).date() for r in done for i in range((dt(r["end"]).date() - dt(r["start"]).date()).days + 1)}
 
 print(f"ASF farming {runs[0]['start'][:10]} .. {runs[-1]['start'][:10]} ({span} days)")
 print(f"Runs: {len(runs)} ({len(done)} finished, {len(runs) - len(done)} open), {sum(r['games'] for r in runs)} games, {sum(cards(r) for r in runs)} cards")
 if done:
-    print(f"Time farming: {hm(tot_s)} ({hm(tot_s / span * 1) if span else ''}/day avg incl. idle days)")
+    print(f"Time farming: {hm(tot_s)} ({hm(tot_s / len(active))}/day avg over {len(active)} farming days)")
     print(f"Per run: avg {hm(tot_s / len(done))}, {tot_c / len(done):.1f} cards; {tot_c / (tot_s / 3600):.1f} cards/hour overall")
     lg = max(done, key=wall)
     print(f"Longest run: {hm(wall(lg))} on {lg['start'][:10]} ({lg['games']} games, {lg['cards']} cards)")
