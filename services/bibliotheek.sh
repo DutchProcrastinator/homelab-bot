@@ -2,7 +2,7 @@
 # desc: Library (bibliotheekmb.nl) reservations: title, author, status, queue position and whether a book is ready for pickup. Checked hourly by the separate bibliotheekmb-reserveringen project.
 # keywords: bibliotheek, reservering, reserveringen, reserveringen bibliotheek, boek klaar, boeken
 # menu: Bibliotheekreserveringen
-# alias: bibliotheek-reserveringen, reserveringen, bibliotheekmb
+# alias: bibliotheek-reserveringen, bibliotheekmb
 set -euo pipefail
 f="${BIBLIOTHEEK_JSON:-/var/lib/homelab-bot/bibliotheek.json}"
 [ -r "$f" ] || { echo "No data yet ($f missing)"; exit 0; }
