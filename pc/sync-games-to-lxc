@@ -9,7 +9,8 @@ snap="$(mktemp)"; trap 'rm -f "$snap"' EXIT
 python3 "$here/playnite_snapshot.py" >"$snap"
 ssh -o BatchMode=yes "$host" "mkdir -p $dest"
 scp -q -o BatchMode=yes "$snap" "$host:$dest/new.json"
-# merge: append-only session ledger (survives Steam log rotation), status changes vs the previous snapshot, title cache
+# merge: append-only session ledger (survives Steam log rotation), status changes vs the previous snapshot, title cache,
+# Steam account playtime state (steam.json) + rises between syncs (steam-deltas.jsonl)
 ssh -o BatchMode=yes "$host" python3 - "$dest" <<'PY'
 import json, sys, os, urllib.request
 d = sys.argv[1]
@@ -18,14 +19,20 @@ try: old = json.load(open(f"{d}/latest.json"))
 except (OSError, ValueError): old = {}
 try: names = json.load(open(f"{d}/names.json"))
 except (OSError, ValueError): names = {}
-for s in new["sessions"] + new["running"]:  # uninstalled apps have no local name: ask the public store API once
-    a = s["appid"]
-    if s["title"] == f"app {a}" and a not in names:
+try: names.update({a: n for a, n in json.load(open("/var/lib/homelab-bot/asf/sessions.json"))["names"].items() if a not in names})
+except (OSError, ValueError, KeyError): pass
+names.update({g["appid"]: g["name"] for g in new["library"] if g["appid"]})
+def name(a):  # uninstalled apps have no local name: ask the public store API once
+    if a not in names:
         try:
             r = json.load(urllib.request.urlopen(f"https://store.steampowered.com/api/appdetails?appids={a}&filters=basic", timeout=10))
             names[a] = r[a]["data"]["name"] if r[a].get("success") else None
-        except Exception: continue
-    if names.get(a): s["title"] = names[a]
+        except Exception: return None
+    return names[a]
+for s in new["sessions"] + new["running"]:
+    if s["title"] == f"app {s['appid']}" and name(s["appid"]): s["title"] = names[s["appid"]]
+for a, v in new.get("steam", {}).items():  # apps played in the last 2 weeks (ASF or real) get a name too
+    if v[1]: name(a)
 json.dump(names, open(f"{d}/names.json.tmp", "w")); os.replace(f"{d}/names.json.tmp", f"{d}/names.json")
 def append(name, rows, key):
     p, seen = f"{d}/{name}.jsonl", set()
@@ -44,5 +51,15 @@ if old.get("library"):  # first snapshot only sets the baseline
     ch += [{"at": new["at"], "id": g["id"], "title": g["name"], "from": None, "status": "toegevoegd"}
            for g in new["library"] if g["id"] not in was]
     append("status-changes", ch, lambda r: (r["id"], r["at"]))
-os.replace(f"{d}/new.json", f"{d}/latest.json")
+# Steam account playtime: keep the last state in steam.json and log rises (per app, minutes) between syncs
+steam = new.pop("steam", {})
+try: prev = json.load(open(f"{d}/steam.json"))
+except (OSError, ValueError): prev = None
+if prev and steam:
+    rows = [{"at": new["at"], "since": prev["at"], "appid": a, "min": v[0] - prev["apps"].get(a, [0])[0], "last": v[2]}
+            for a, v in steam.items() if v[0] > prev["apps"].get(a, [0])[0]]
+    append("steam-deltas", rows, lambda r: (r["appid"], r["at"]))
+if steam:
+    json.dump({"at": new["at"], "apps": steam}, open(f"{d}/steam.json.tmp", "w")); os.replace(f"{d}/steam.json.tmp", f"{d}/steam.json")
+json.dump(new, open(f"{d}/latest.json", "w")); os.remove(f"{d}/new.json")
 PY
