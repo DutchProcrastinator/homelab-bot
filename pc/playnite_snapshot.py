@@ -4,6 +4,7 @@
 Playnite (LiteDB v4 `games.db`): name, status, installed, size, added, Playnite's own playtime (unreliable under Wine:
 it cannot see the native Steam game process, so it only counts the launch). Real play time comes from Steam's
 `logs/gameprocess_log(.previous).txt` (local launches only; ASF card farming runs elsewhere and is not in it).
+Also Steam's account-wide playtime per app (localconfig.vdf, all devices, includes ASF farming).
 Stdlib only. Env: PLAYNITE_DIR, STEAM_DIR.
 """
 import datetime
@@ -100,6 +101,30 @@ def steam_names():
     return names
 
 
+def vdf(text):
+    """Minimal Valve KeyValues parser -> nested dicts."""
+    stack, key = [{}], None
+    for s, brace in re.findall(r'"((?:[^"\\]|\\.)*)"|([{}])', text):
+        if brace == "{": stack[-1][key] = {}; stack.append(stack[-1][key]); key = None
+        elif brace == "}": stack.pop()
+        elif key is None: key = s
+        else: stack[-1][key] = s; key = None
+    return stack[0]
+
+
+def steam_playtime():
+    """Account-wide Steam playtime per app from localconfig.vdf: {appid: [minutes, minutes_last_2_weeks, last_played_epoch]}.
+    Includes ASF card farming (same account); the LXC subtracts that using the ASF ledger."""
+    out = {}
+    for f in glob.glob(os.path.join(STEAM, "userdata", "*", "config", "localconfig.vdf")):
+        try: apps = vdf(open(f, encoding="utf-8", errors="replace").read())["UserLocalConfigStore"]["Software"]["Valve"]["Steam"]["apps"]
+        except (OSError, KeyError): continue
+        for a, v in apps.items():
+            if isinstance(v, dict) and v.get("Playtime", "0") not in ("", "0"):
+                out[a] = [int(v["Playtime"]), int(v.get("Playtime2wks") or 0), int(v.get("LastPlayed") or 0)]
+    return out
+
+
 def sessions():
     """Steam play sessions: first tracked PID of an AppID = start, 'Remove <id> from running list' = end."""
     line = re.compile(r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] (?:AppID (\d+) adding PID|Remove (\d+) from running list|(Client version))")
@@ -125,7 +150,7 @@ def main():
     names.update({g["appid"]: g["name"] for g in lib if g["appid"]})
     for s in done + running: s["title"] = names.get(s["appid"], f"app {s['appid']}")
     json.dump({"machine": socket.gethostname(), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-               "library": lib, "sessions": done, "running": running}, sys.stdout)
+               "library": lib, "sessions": done, "running": running, "steam": steam_playtime()}, sys.stdout)
 
 
 if __name__ == "__main__":
