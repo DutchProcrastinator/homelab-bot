@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read-only ArchiSteamFarm status via its IPC API: version, uptime, bots, card farming progress, Steam wallet. Prints plain text.
 # desc: ArchiSteamFarm (ASF): Steam card farming status, bots online/offline, games left, version, Steam wallet
-# keywords: asf, archisteamfarm, steam
+# keywords: asf, archisteamfarm
 # command: asf
 # menu: ASF: Steam card farming status
 set -euo pipefail

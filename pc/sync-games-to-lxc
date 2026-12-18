@@ -33,6 +33,7 @@ for s in new["sessions"] + new["running"]:
     if s["title"] == f"app {s['appid']}" and name(s["appid"]): s["title"] = names[s["appid"]]
 for a, v in new.get("steam", {}).items():  # apps played in the last 2 weeks (ASF or real) get a name too
     if v[1]: name(a)
+for a in sorted(new.get("steam", {}), key=lambda a: -new["steam"][a][0])[:40]: name(a)  # and the most played ever (/steam)
 json.dump(names, open(f"{d}/names.json.tmp", "w")); os.replace(f"{d}/names.json.tmp", f"{d}/names.json")
 def append(name, rows, key):
     p, seen = f"{d}/{name}.jsonl", set()
