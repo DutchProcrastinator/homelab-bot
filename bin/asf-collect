@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Collect ASF card-farming runs from ASF's log into /var/lib/homelab-bot/asf/sessions.json. Stdlib only.
 Default: fetch the current log via the IPC API (ASF_URL/ASF_PASSWORD). `--file <log>` parses an archived log file (backfill).
+Also records the Steam wallet (balance + pending) in wallet.jsonl when it changed (see asf_wallet.py; not with --file).
 A run = first "We have a total of N games (M cards) left to farm" while idle .. "Farming finished!". Deduped by bot + start."""
 import json, os, re, sys, urllib.request
 from datetime import datetime
@@ -66,6 +67,18 @@ def parse(ls):
         s["last_seen"] = ts
     return sess, names, first, last
 
+
+if sys.argv[1:2] != ["--file"]:
+    try:
+        import asf_wallet
+        base, pw = os.environ["ASF_URL"].rstrip("/"), os.environ["ASF_PASSWORD"]
+        req = urllib.request.Request(base + "/Api/Bot/ASF", headers={"Authentication": pw})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            w = asf_wallet.record(json.load(r)["Result"])
+        if w:
+            print("wallet:", ", ".join(f"{x['bot']} {x['balance']}+{x['pending']}" for x in w))
+    except Exception as e:
+        print(f"wallet: {type(e).__name__}: {e}", file=sys.stderr)
 
 sess, names, first, last = parse(lines())
 db = json.load(open(F)) if os.path.exists(F) else {"sessions": {}, "names": {}}
