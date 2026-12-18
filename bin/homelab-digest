@@ -17,6 +17,12 @@ CLAUDE = os.environ.get("CLAUDE_USAGE_DATA", "/opt/claude-usage-tracker/data/cla
 AGY = os.environ.get("AGY_USAGE_DATA", "/opt/antigravity-usage-tracker/data/usage.jsonl")
 PC_DIR = os.environ.get("PC_DIR", "/var/lib/homelab-bot/pc")
 PC_DB = os.environ.get("PC_HISTORY_DB", "/var/lib/homelab-bot/pc-history.db")
+
+
+def pc_dirs():
+    """PC folders only (they hold stats.json or vnstat.json); data folders like pc/playnite are skipped."""
+    return [d for d in sorted(glob.glob(os.path.join(PC_DIR, "*")))
+            if os.path.exists(os.path.join(d, "stats.json")) or os.path.exists(os.path.join(d, "vnstat.json"))]
 from llm import llm
 import weather
 
@@ -294,7 +300,7 @@ def pc_ai(name, notable):
 
 def pc_section(old_smart, new_smart, ai=False):
     out = []
-    for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
+    for d in pc_dirs():
         name = os.path.basename(d)
         try:
             age = (time.time() - os.path.getmtime(os.path.join(d, "vnstat.json"))) / 60
@@ -325,7 +331,7 @@ def pc_section(old_smart, new_smart, ai=False):
 def pc_ai_now():
     """/pc-ai: Claude summary of every PC that reported in the last 30 minutes."""
     out = []
-    for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
+    for d in pc_dirs():
         name = os.path.basename(d)
         try: age = (time.time() - os.path.getmtime(os.path.join(d, "stats.json"))) / 60
         except OSError: continue
@@ -439,7 +445,7 @@ def build_auto(mode):
         if wl: out += ["💰 Steam"] + ["• " + l for l in wl] + [""]
         wallet_ts = now_local
     pc = []
-    for d in sorted(glob.glob(os.path.join(PC_DIR, "*"))):
+    for d in pc_dirs():
         name = os.path.basename(d)
         h, new_smart[name] = pc_health(name, d, old_smart.get(name, {}))
         # LLM wording of journal lines varies per run: key on the first two words so a repeat is not "new"
