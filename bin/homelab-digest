@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Digest. Scheduled: `homelab-digest morning` (07:15: agenda, weather, changes) and `homelab-digest evening` (20:00: only important
-changes, no message when nothing changed). Changes = PC findings, Proxmox guests down/updater failures, library reservations/loans, new/upgraded movies and episodes (Radarr/Sonarr).
+changes, a short "niets nieuws" line when nothing changed). Changes = PC findings, Proxmox guests down/updater failures, library reservations/loans, new/upgraded movies and episodes (Radarr/Sonarr).
 Morning also shows Steam wallet income (card sales, ASF wallet ledger) since the previous morning digest.
 The manual /digest (--print) shows everything: glucose, usage, traffic, ...
 
@@ -478,6 +478,7 @@ def main():
         print(build(True)[0]); return
     mode = "morning" if "morning" in sys.argv else "evening"
     text, new = build_auto(mode)
+    if not text and mode == "evening": text = "Niets nieuws sinds vanochtend."  # confirms the digest ran
     head = "🌅 Goedemorgen" if mode == "morning" else "🌙 Avondoverzicht"
     if os.environ.get("DIGEST_DRY"):
         print(f"WOULD SEND ({mode}):\n" + (head + "\n\n" + text if text else "(niets, geen bericht)")); return
