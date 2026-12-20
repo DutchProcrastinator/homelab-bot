@@ -69,7 +69,9 @@ def agenda_section(days=2, tomorrow_only=False):
         i = next((k for k, l in enumerate(lines) if l.startswith("Morgen")), None)
         lines = lines[i:] if i is not None else []
         if not lines: return []
-    return [l if l.startswith("-") else l + ":" for l in lines]
+    elif days >= 2 and not lines[0].startswith("Vandaag"):
+        lines = ["Vandaag: geen afspraken"] + lines  # say so explicitly instead of silently starting at tomorrow
+    return [l if l.startswith("-") or l.startswith("Vandaag: geen") else l + ":" for l in lines]
 
 
 def agenda_nl(lines):
@@ -415,9 +417,9 @@ def build_auto(mode):
     old_smart, new_smart = state.get("smart", {}), {}
     out = []
     if morning:
-        try: ag = agenda_nl(agenda_section(1))
+        try: ag = agenda_nl(agenda_section(2))
         except Exception: ag = []
-        if ag: out += ["📅 Agenda vandaag"] + [l.replace("- ", "• ", 1) for l in ag] + [""]
+        if ag: out += ["📅 Agenda"] + [l.replace("- ", "• ", 1) for l in ag] + [""]
         try:
             today = datetime.date.today()
             wx = weather.report(weather.place_now(), today, 7, 20, label="vandaag")

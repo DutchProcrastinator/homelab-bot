@@ -21,6 +21,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
+- [2026-12-20] Morning digest agenda shows today + tomorrow ("Vandaag: geen afspraken" when today is empty); no longer claims tomorrow is empty after checking only today.
 - [2026-12-18] `/steam` (`services/steam.sh` → `bin/games.py steam`): real Steam playtime today/7/14 days, ASF idle in 14 days, most played ever. `/games` logic moved to `bin/games.py`; keyword `steam` moved from `/asf` to `/steam`.
 - [2026-12-18] Real Steam playtime in `/games`: Steam account playtime (synced from `localconfig.vdf`, deltas per sync) minus ASF idle. `bin/asf-collect` now logs exact per-game idle intervals (`idle`, incl. the Complex/FarmMultiple phase the old `per_game` missed); ledger re-imported from all archived logs (backup `sessions.json.bak-2026-12-18-idle`). Checked: 122 of 186 idled games within ±10 min of Steam.
 - [2026-12-18] Heronite replaced by Playnite (Wine): `pc/playnite_snapshot.py` + `pc/sync-games-to-lxc` (in `usage-sync.service`), `services/games.sh` (`/games`): Steam session playtime today/7/30 days (history from 2026-12-06), running now, Playnite library (status, installed size, new, status changes). Titles of uninstalled apps from the public Steam store API, cached in `games/names.json`. Digest no longer shows a "Heronite: geen netwerkdata" line (`pc_dirs()`). Old Heronite ledgers left in `/var/lib/homelab-bot/pc/heronite/` on the LXC.
