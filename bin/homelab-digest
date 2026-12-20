@@ -63,7 +63,8 @@ def agenda_section(days=2, tomorrow_only=False):
                        capture_output=True, text=True, timeout=60)
     lines = [l for l in r.stdout.splitlines()[1:] if l.strip()]
     if not lines or lines[0].startswith("Geen agenda"): return []
-    if lines[0].startswith("Geen afspraken"): return [] if tomorrow_only else ["Geen afspraken vandaag en morgen"]
+    if lines[0].startswith("Geen afspraken"):
+        return [] if tomorrow_only else ["Geen afspraken vandaag" + (" en morgen" if days >= 2 else "")]
     if tomorrow_only:
         i = next((k for k, l in enumerate(lines) if l.startswith("Morgen")), None)
         lines = lines[i:] if i is not None else []
