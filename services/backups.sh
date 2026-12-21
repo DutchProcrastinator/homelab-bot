@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reads /var/lib/homelab-bot/backups/<host>.json: {host, label, ts, jobs: {name: [{start, end, result, files, bytes, deleted, errors}]}}
-# desc: rclone backup runs (PC home folder and system, Proxmox if collected): start time, duration, result, number of files and amount of data transferred, errors, 7-day totals
+# desc: rclone backup runs (Proxmox): start time, duration, result, number of files and amount of data transferred, errors, 7-day totals
 # keywords: backup, backups, back-up, back-ups, rclone
 # command: backups
 # menu: Backups: start, duur, bestanden, data
@@ -55,5 +55,5 @@ for p in sorted(glob.glob(os.path.join(sys.argv[1], "*.json"))) + [sys.argv[2]]:
             line = f"7 dagen: {len(wk)} runs, {sum(x['result'] == 'success' for x in wk)} gelukt"
             if known: line += f", {sum(x['files'] for x in known)} bestanden, {size(sum(x['bytes'] for x in known))}"
             print(line)
-if not shown: print("Nog geen back-upgegevens (pc/sync-backup-stats-to-lxc niet gedraaid)")
+if not shown: print("Nog geen back-upgegevens (Proxmox-host schrijft ze niet weg)")
 PY

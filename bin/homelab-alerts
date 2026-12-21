@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
 """Scheduled checks. Messages the allowlisted chat only when a problem appears or clears.
 
-Env: BOT_TOKEN, CHAT_ID. Optional: ALERT_DISK_PCT (85), ALERT_SERVICES, ALERT_ROUTER_STALE_MIN (20),
+Env: BOT_TOKEN, CHAT_ID. Optional: ALERT_DISK_PCT (85), ALERT_SERVICES,
 ALERT_STATE (/var/lib/homelab-bot/alerts.json), ALERT_DRY=1 (print instead of send).
 """
-import glob, json, os, shutil, sqlite3, subprocess, time, urllib.parse, urllib.request
+import json, os, shutil, subprocess, urllib.parse, urllib.request
 
 DISK = int(os.environ.get("ALERT_DISK_PCT", "85"))
-SERVICES = os.environ.get("ALERT_SERVICES", "librelinkup-monitor router-traffic-collect homelab-bot").split()
-STALE = int(os.environ.get("ALERT_ROUTER_STALE_MIN", "20"))
+SERVICES = os.environ.get("ALERT_SERVICES", "librelinkup-monitor homelab-bot").split()
 STATE = os.environ.get("ALERT_STATE", "/var/lib/homelab-bot/alerts.json")
 CONFIRM = int(os.environ.get("ALERT_CONFIRM", "2"))
-ROUTER_DB = os.environ.get("ROUTER_DB", "/root/.local/share/router-traffic/router-traffic.db")
-
 
 def problems():
     p = {}
@@ -29,46 +26,6 @@ def problems():
         unit = line.split()[0] if line.split() else ""
         if unit and unit.removesuffix(".service") not in SERVICES:
             p[f"failed:{unit}"] = f"Unit {unit} is mislukt"
-    try:
-        c = sqlite3.connect(f"file:{ROUTER_DB}?mode=ro", uri=True)
-        last = c.execute("select max(ts) from samples").fetchone()[0]
-        age = (time.time() - float(last)) / 60 if isinstance(last, (int, float)) else None
-        if age is None and last:
-            age = (time.time() - time.mktime(time.strptime(str(last)[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S"))) / 60
-        if age is not None and age > STALE:
-            p["router-stale"] = f"Router-collector schrijft al {int(age)} min niets weg"
-    except Exception as e:
-        p["router-db"] = f"Router-db niet leesbaar: {e}"
-    p.update(pc_problems())
-    return p
-
-
-def pc_problems():
-    """PC problems from pc-bot's stats.json; skipped when the PC is off (stale ts). Trends go in the digest."""
-    p = {}
-    for f in glob.glob(os.path.join(os.environ.get("PC_DIR", "/var/lib/homelab-bot/pc"), "*", "stats.json")):
-        try:
-            st = json.load(open(f))
-        except (OSError, ValueError):
-            continue
-        if time.time() - st.get("ts", 0) > 1800: continue
-        h = st.get("host", "pc")
-        for dev, s in (st.get("smart") or {}).items():
-            if isinstance(s, dict) and (s.get("passed") is False or s.get("critical_warning")):
-                p[f"pc-smart:{dev}"] = f"{h}: SMART {dev} ({s.get('model', '?')}) meldt een probleem"
-        if st.get("failed_units"):
-            p[f"pc-failed:{h}"] = f"{h}: mislukte units: " + ", ".join(st["failed_units"])
-        for x in (st.get("storage") or {}).get("rclone_mounts") or []:
-            if x.get("kind") == "smb" and x.get("total") and (x["free"] < 50 * 2**30 or x["free"] * 100 / x["total"] < 2):
-                p[f"pc-share:{os.path.basename(x['mount'])}"] = f"Share {os.path.basename(x['mount'])} bijna vol: {x['free'] // 2**30} GiB vrij"
-            if x.get("kind") and not x.get("ok"):
-                p[f"pc-mount:{os.path.basename(x['mount'])}"] = f"{h}: mount {os.path.basename(x['mount'])} werkt niet"
-        for k, v in (st.get("cloud") or {}).items():
-            if isinstance(v, dict) and (v.get("ok") is False or v.get("attention_needed")):
-                p[f"pc-cloud:{k}"] = f"Cloud {k}: probleem ({v.get('error') or v.get('state') or 'aandacht nodig'})"
-        bk = (st.get("storage") or {}).get("backup") or {}
-        if bk and not bk.get("running") and (bk.get("result") != "success" or bk.get("age_s", 0) > 36000):
-            p[f"pc-backup:{h}"] = f"{h}: backup {bk.get('result')}, laatst {bk.get('age_s', 0) // 3600}u geleden"
     return p
 
 

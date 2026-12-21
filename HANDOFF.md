@@ -1,14 +1,14 @@
 # HANDOFF.md
 
-## Completed (2026-12-20)
-- Morning digest agenda bug: it only fetched today but printed "Geen afspraken vandaag en morgen", hiding Monday's work. Now the 07:15 digest fetches today + tomorrow (`agenda_section(2)`), header "📅 Agenda", and prints "Vandaag: geen afspraken" when today is empty. Evening digest still shows "Agenda morgen".
-- Files: `bin/homelab-digest` (`agenda_section`, `build_auto`), `TASKS.md`, `README.md`, `AGENTS.md`. Deployed; `DIGEST_DRY=1 homelab-digest morning` verified on the LXC.
+## Completed (2026-12-21)
+- After the SSD-write cleanup: LXC bot, alerts, digests, ASF, PetKit, library timers, token keepalives and logrotate re-enabled. PC and router collection removed; `proxmox-collect` runs from the digest. Deployed and checked with dry runs.
+- `fedora.json` backup stats on the LXC renamed to `.off`.
 
 ## Current State
-- Clean tree on `main`, pushed, deployed. No known failures.
-- First live morning digest with tomorrow's items not yet seen (2026-12-21 07:15).
-- Note: `bash -n bin/*` in the verify command also hits `bin/*.py` and reports false syntax errors; only the `.py`/python files need `py_compile`.
-- Still open from before: `/games`/`/steam` not yet seen in Telegram; "Nu bezig" and Playnite status-change paths untested live.
+- No known failures. The missed morning digest ran on enable and failed once (connection reset on send); not resent.
+- `llm: codex gave no answer` seen once in a digest dry run (fallback worked).
+- Proxmox host cron lines for backup/upgrade logs are still removed.
+- PC: `pc-stats-root.timer` (system) needs `sudo systemctl disable --now pc-stats-root.timer` by the user.
 
 ## Next Step
-Build `services/sabnzbd.sh` and Overseerr, then Wallos (check its API first); follow `bin/arr.py` + thin `services/sonarr.sh`. Needs API keys from the user in `/etc/homelab-bot/bot.env`.
+Check the 20:00 digest; then SABnzbd / Overseerr / Wallos (see TASKS.md).

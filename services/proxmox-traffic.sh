@@ -32,7 +32,7 @@ if full >= 2:
     n = min(full, 7)
     avg = sum(sum(sums(host, day(i), day(i - 1))) for i in range(1, n + 1)) / n
     line += ", gemiddeld %s per dag" % human(avg)
-if age > 20: line += ". Let op: laatste meting %d min geleden" % age
+if age > 20: line += ". Stand van %s" % time.strftime("%d-%m %H:%M", time.localtime(last))
 print(line)
 top = c.execute("select name, sum(rx), sum(tx) from samples where ts>=? and name not like 'host:%' group by name order by sum(rx)+sum(tx) desc limit 5", (mid,)).fetchall()
 print("Top clients vandaag (down / up):")

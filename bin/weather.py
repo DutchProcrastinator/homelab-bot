@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """Forecast via Open-Meteo (no API key), in Dutch plain text.
 
-Location rule: PC online (fresh stats.json) = home (Home), PC off = work (Work).
-Tomorrow's place is by weekday (Mon-Fri Work, else Home), since the PC is on the evening before.
+Location rule by weekday: Mon-Fri work (Work), else home (Home).
 CLI: weather.py [now|today|tomorrow|all]   (default all, used by services/weer.sh)
-Env: PC_DIR, WEATHER_API (override for tests).
+Env: WEATHER_API (override for tests).
 """
-import datetime, glob, json, os, sys, time, urllib.parse, urllib.request
+import datetime, json, os, sys, urllib.parse, urllib.request
 
 HOME, WORK = "Home", "Work"
 PLACES = {HOME: (52.0, 5.0), WORK: (52.1, 5.1)}
-PC_DIR = os.environ.get("PC_DIR", "/var/lib/homelab-bot/pc")
 API = os.environ.get("WEATHER_API", "https://api.open-meteo.com/v1/forecast")
 DAYS = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
 CODES = {0: "☀️ zonnig", 1: "🌤️ overwegend zonnig", 2: "⛅ half bewolkt", 3: "☁️ bewolkt", 45: "🌫️ mist", 48: "🌫️ rijpmist",
@@ -21,17 +19,8 @@ CODES = {0: "☀️ zonnig", 1: "🌤️ overwegend zonnig", 2: "⛅ half bewolk
          95: "⛈️ onweer", 96: "⛈️ onweer met hagel", 99: "⛈️ zwaar onweer met hagel"}
 
 
-def pc_online(max_age=900):
-    """True when the PC uploaded stats recently (it only uploads while on)."""
-    for f in glob.glob(os.path.join(PC_DIR, "*", "stats.json")):
-        try:
-            if time.time() - json.load(open(f))["ts"] < max_age: return True
-        except (OSError, ValueError, KeyError, TypeError): pass
-    return False
-
-
 def place_now():
-    return HOME if pc_online() else WORK
+    return place_on(datetime.date.today())
 
 
 def place_on(date):

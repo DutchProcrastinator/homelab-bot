@@ -11,7 +11,7 @@ Verify the deployed features in Telegram and reduce digest noise.
    - Wallos (LXC 104, `192.168.0.234:80`): API unverified (maybe `api/subscriptions/get_subscriptions.php` + API key from the profile page); check on the instance first.
    - Needs the keys from the user in `/etc/homelab-bot/bot.env`.
 3. Later (not chosen yet): Zigbee2MQTT via HA (bridge state, `unavailable` devices, new-device diff, battery; only 1 device paired; check that Z2M availability is on); WireGuard (LXC 112, only SSH open, needs a read-only SSH key or a collector in the LXC, so the user must OK it).
-3. Re-check the PC home backup after a few runs (`/backups`, `grep ERROR ~/.local/log/rclone-backup.log`).
+3. Proxmox root cron lines `pve-backup-stats` and the `unattended-upgrades.log` copy were removed on 2026-12-20: `/backups` is stale until restored (needs host permission).
 4. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
 5. Verify Samsung Health heart rate and sleep once Health Connect writes them; PetKit error states untested.
 6. Watch data2 share (~97% used, 105 GiB free).
@@ -21,6 +21,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
+- [2026-12-21] LXC re-enabled (bot, alerts, digests, ASF, PetKit, library, keepalives, logrotate); PC and router collection removed; Proxmox collected by the digest.
 - [2026-12-20] Morning digest agenda shows today + tomorrow ("Vandaag: geen afspraken" when today is empty); no longer claims tomorrow is empty after checking only today.
 - [2026-12-18] `/steam` (`services/steam.sh` → `bin/games.py steam`): real Steam playtime today/7/14 days, ASF idle in 14 days, most played ever. `/games` logic moved to `bin/games.py`; keyword `steam` moved from `/asf` to `/steam`.
 - [2026-12-18] Real Steam playtime in `/games`: Steam account playtime (synced from `localconfig.vdf`, deltas per sync) minus ASF idle. `bin/asf-collect` now logs exact per-game idle intervals (`idle`, incl. the Complex/FarmMultiple phase the old `per_game` missed); ledger re-imported from all archived logs (backup `sessions.json.bak-2026-12-18-idle`). Checked: 122 of 186 idled games within ±10 min of Steam.

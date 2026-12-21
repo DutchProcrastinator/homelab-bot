@@ -191,7 +191,6 @@ def plugin_aliases():
 # underscores here; handle() maps "_" back to "-". Service entries are added from their headers (menu()).
 MENU_HEAD = [("vandaag", "Dagoverzicht van alles")]
 MENU_TAIL = [
-    ("pc_ai", "AI-samenvatting van de PC"),
     ("verleng", "Verleng boeken [--dry-run|--all|--days N]"),
     ("reserveringen", "Bibliotheek: reserveringen (live)"), ("zoek", "Zoek in de bibliotheek <onderwerp>"), ("interesse", "Bibliotheek: interesse"), ("verlanglijst", "Bibliotheek: verlanglijst"),
     ("boetes", "Bibliotheek: boetes"), ("historie", "Bibliotheek: historie"), ("reserveer", "Bibliotheek: reserveer"),
@@ -311,10 +310,10 @@ def handle(text):
     cmd = text.split()[0].split("@")[0].lower() if text.startswith("/") else ""
     al = {**plugin_aliases(), **ALIASES}
     cmd = al.get(cmd) or al.get(cmd.replace("_", "-"), cmd.replace("_", "-"))
-    backend = None  # /pc-ai-codex, /vandaag-claude, /vraag-agy <vraag>: force one LLM backend (no fallback)
+    backend = None  # /vandaag-claude, /vraag-agy <vraag>: force one LLM backend (no fallback)
     for b in BACKENDS:
         base = cmd[:-len(b) - 1] if cmd.endswith("-" + b) else None
-        if base and ALIASES.get(base, base) in ("/digest", "/pc-ai", "/pc_ai", "/pcai", "/vraag"):
+        if base and ALIASES.get(base, base) in ("/digest", "/vraag"):
             cmd, backend = ALIASES.get(base, base), b
     env = {**os.environ, "LLM_ORDER": backend} if backend else None
     if cmd == "/add-calendar":
@@ -334,12 +333,10 @@ def handle(text):
         return (ask_llm(q, order=backend) if q else "Gebruik: /vraag[-codex|-claude|-agy|-grok] <vraag>")
     if cmd in ("/start", "/help"):
         return ("Commando's (tik / voor het menu):\n" + "\n".join(f"/{c} - {d}" for c, d in menu())
-                + "\n\nOok: /<service> voor ruwe uitvoer. Kies zelf de AI: /vandaag-, /pc-ai- of /vraag- plus codex, claude, agy of grok "
-                "(bv. /pc-ai-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'hoeveel stappen heb ik gezet?'.")
+                + "\n\nOok: /<service> voor ruwe uitvoer. Kies zelf de AI: /vandaag- of /vraag- plus codex, claude, agy of grok "
+                "(bv. /vandaag-codex, /vraag-agy hoe laat is het backup?). Of stel gewoon een vraag, bv. 'hoeveel stappen heb ik gezet?'.")
     if cmd == "/digest" or (not cmd and any(w in text.lower() for w in ("digest", "dagoverzicht"))):
         return run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "homelab-digest"), "--print"], timeout=120, env=env)
-    if cmd in ("/pc-ai", "/pc_ai", "/pcai"):
-        return run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "homelab-digest"), "--pc-ai"], timeout=120, env=env)
     if cmd == "/services":
         return "\n".join(services()) or "geen services"
     if cmd and cmd[1:] in services():
