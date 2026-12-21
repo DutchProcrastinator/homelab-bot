@@ -11,7 +11,6 @@ Verify the deployed features in Telegram and reduce digest noise.
    - Wallos (LXC 104, `192.168.0.234:80`): API unverified (maybe `api/subscriptions/get_subscriptions.php` + API key from the profile page); check on the instance first.
    - Needs the keys from the user in `/etc/homelab-bot/bot.env`.
 3. Later (not chosen yet): Zigbee2MQTT via HA (bridge state, `unavailable` devices, new-device diff, battery; only 1 device paired; check that Z2M availability is on); WireGuard (LXC 112, only SSH open, needs a read-only SSH key or a collector in the LXC, so the user must OK it).
-3. Proxmox root cron lines `pve-backup-stats` and the `unattended-upgrades.log` copy were removed on 2026-12-20: `/backups` is stale until restored (needs host permission).
 4. User reviews real digest messages; next noise candidate is the "USB audio" journal line in `bin/homelab-digest`.
 5. Verify Samsung Health heart rate and sleep once Health Connect writes them; PetKit error states untested.
 6. Watch data2 share (~97% used, 105 GiB free).

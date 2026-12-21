@@ -7,7 +7,7 @@
 ## Current State
 - No known failures. The missed morning digest ran on enable and failed once (connection reset on send); not resent.
 - `llm: codex gave no answer` seen once in a digest dry run (fallback worked).
-- Proxmox host cron lines for backup/upgrade logs are still removed.
+- Proxmox host cron lines (backup stats, unattended-upgrades copy) restored, 07:00 and 19:45 (crontab backup `/root/crontab.bak-2026-12-21`).
 - PC: `pc-stats-root.timer` (system) needs `sudo systemctl disable --now pc-stats-root.timer` by the user.
 
 ## Next Step
