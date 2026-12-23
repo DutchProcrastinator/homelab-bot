@@ -9,8 +9,8 @@
 - CVE-2026-123007 (NGINX) and CVE-2026-98432 (kernel) checked: Nginx Proxy Manager runs OpenResty 1.31.9.1 (fixed), host kernel is patched.
 
 ## Current State
-- LXC 111 (this bot) has no `onboot: 1` on the Proxmox host, so it must be started by hand after a host reboot (`pct start 111`).
-- Host rebooted 2026-12-23 into 7.0.14-36; all 28 guests back. Open: LXC 205 (audiobookshelf) apt refuses the renamed repository (`apt-get update --allow-releaseinfo-change`); LXC 101 has apache2/wsdd/networkd/logind failing with NAMESPACE errors since at least 2026-12-20 (SMB works).
+- LXC 111 (this bot) starts at boot (`onboot: 1`, set by the user 2026-12-23).
+- Host rebooted 2026-12-23 into 7.0.14-36; all 28 guests back. LXC 205 (audiobookshelf) accepted the renamed repository and went 2.39.0 -> 3.0.1. Open: LXC 101 has apache2/wsdd/networkd/logind failing with NAMESPACE errors since at least 2026-12-20 (SMB works).
 - LXC: `librelinkup-importer.timer` disabled 2026-12-23 at the user's request, until further notice (`/glucose` shows old data; not a fault). Resume: `systemctl enable --now librelinkup-importer.timer`.
 - No known failures. The missed morning digest ran on enable and failed once (connection reset on send); not resent.
 - `llm: codex gave no answer` seen once in a digest dry run (fallback worked).

@@ -19,7 +19,11 @@ FAILED = os.environ.get("PVE_UPDATES_FAILED") == "1"
 # the updater script itself could not run, e.g. "/bin/sh: 1: pct: not found"
 SHELL_ERR = re.compile(r"/bin/(?:ba)?sh: (?:line )?\d+: (\S+): (?:command )?not found")
 fails = []  # (key, message) of what is failing now
-def fail(key, msg): fails.append((key, msg)); return f"  ! {msg[:200]}"
+def fail(key, msg): fails.append((key, msg)); return f"  ! {msg[:300]}"
+def not_started(cmds):
+    n = len(cmds)
+    return (f"het updatescript op de Proxmox-host kan niet starten, al {n} keer sinds de laatste geslaagde update. "
+            f"Er wordt dus niets bijgewerkt. Oorzaak: commando '{cmds[-1]}' niet gevonden")
 def stale(t, hours): return t is None or time.time() - t > hours * 3600
 def missing(name, label):
     if name not in unreadable: out.append(fail(f"{name}:missing", f"{label}: logbestand {name} ontbreekt"))
@@ -78,11 +82,15 @@ else:
     errs = [l for l in last.splitlines() if re.match(r"(E:|Err:|W: Failed|dpkg: error)", l)]
     if broken:
         out.append(f"LXC apt-upgrade, laatst gelogd {ago(mt)}: MISLUKT")
-        out.append(fail("lxc", f"LXC apt-upgrade mislukt: '{broken[-1]}' niet gevonden ({len(broken)}x sinds laatste geslaagde run)"))
+        out.append(fail("lxc", f"Containerupdates mislukt: {not_started(broken)}"))
     elif not BRIEF or (recent(mt) and (up or errs)):
         out.append(f"LXC apt-upgrade, laatst gelogd {ago(mt)}: {up} pakket(ten) bijgewerkt, {len(errs)} foutmelding(en)")
         out += [f"  ! {e[:200]}" for e in errs[:5]]
-    if errs and not broken: fail("lxc", f"LXC apt-upgrade mislukt: {errs[0]}")
+    if not broken:
+        for b in blocks:  # one problem per container, named
+            m = re.match(r"=== \S+ \S+ CT (\d+) \((.*?)\)", b)
+            e = next((l for l in b.splitlines() if l in errs), None)
+            if e: fail(f"lxc:{m[1] if m else '?'}", f"Updates mislukt in container {m[2] or m[1]} ({m[1]}): {e}" if m else f"Containerupdates mislukt: {e}")
     if stale(mt, 50): out.append(fail("lxc:stale", f"LXC apt-upgrade draait niet meer, laatst gelogd {ago(mt)}"))
 
 txt, mt = read("update-apps.log")
@@ -93,7 +101,7 @@ else:
     tail = re.sub(r"(?m)^Full log:.*$", "", txt[tables[-1].end():] if tables else txt).strip()
     broken = SHELL_ERR.findall(tail)
     if broken or (tail and stale(mt, 3)):
-        why = f"'{broken[-1]}' niet gevonden ({len(broken)}x sinds laatste geslaagde run)" if broken else "gestopt zonder samenvatting"
+        why = not_started(broken) if broken else "gestopt zonder samenvatting"
         out.append(f"App-updates (community-scripts), laatst gelogd {ago(mt)}: MISLUKT")
         out.append(fail("apps", f"App-updates mislukt: {why}"))
     elif tail:
