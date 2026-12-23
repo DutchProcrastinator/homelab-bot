@@ -20,6 +20,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
+- [2026-12-23] Failed updates now alert: both LXC updaters failed from 15 to 23 December (`pct: not found`, no `PATH` in the host crontab) while `/updates` showed the last successful result as OK. Parser looks at the latest run; `homelab-alerts` reports failed, stopped, missing or unreadable updaters. Host crontab got a `PATH` line (backup `/root/crontab.bak-2026-12-23`).
 - [2026-12-21] LXC re-enabled (bot, alerts, digests, ASF, PetKit, library, keepalives, logrotate); PC and router collection removed; Proxmox collected by the digest.
 - [2026-12-20] Morning digest agenda shows today + tomorrow ("Vandaag: geen afspraken" when today is empty); no longer claims tomorrow is empty after checking only today.
 - [2026-12-18] `/steam` (`services/steam.sh` → `bin/games.py steam`): real Steam playtime today/7/14 days, ASF idle in 14 days, most played ever. `/games` logic moved to `bin/games.py`; keyword `steam` moved from `/asf` to `/steam`.

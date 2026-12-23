@@ -37,3 +37,4 @@
 - [2026-12-19] Evening digest sends "Niets nieuws sinds vanochtend." when nothing changed, so a silent day is distinguishable from a missed run.
 - [2026-12-21] After the SSD-write cleanup the user chose: nothing is collected from or reported about the PC (removed `pc/`, PC digest section and alerts, `/stats-pc`, `/pc-ai`, `/games`, `/steam`; recover from git), router traffic dropped (DB kept on the LXC), Proxmox traffic fetched only when the digest runs (API returns 24h at 1-minute resolution). Weather place now by weekday.
 - [2026-12-21] Proxmox host cron jobs for backup stats and the unattended-upgrades log copy run only at 07:00 and 19:45, before the digests (user's explicit permission).
+- [2026-12-23] Updater failures go through `homelab-alerts` (Telegram within ~10 min of the log showing it), not only the digest: a missing success counts as a problem (stale: host and LXC apt 50 h, apps 8 days), and a broken check alerts too.

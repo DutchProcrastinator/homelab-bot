@@ -10,6 +10,19 @@ DISK = int(os.environ.get("ALERT_DISK_PCT", "85"))
 SERVICES = os.environ.get("ALERT_SERVICES", "librelinkup-monitor homelab-bot").split()
 STATE = os.environ.get("ALERT_STATE", "/var/lib/homelab-bot/alerts.json")
 CONFIRM = int(os.environ.get("ALERT_CONFIRM", "2"))
+PVE_UPDATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "services", "pve-updates.sh")
+
+def update_problems():
+    """Failed, stopped or unreadable Proxmox/LXC updaters. A broken check is itself a problem, never silence."""
+    try:
+        r = subprocess.run(["bash", PVE_UPDATES], capture_output=True, text=True, timeout=60,
+                           env={**os.environ, "PVE_UPDATES_FAILED": "1"})
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return {"upd:check": f"Updatecontrole werkt niet ({type(e).__name__})"}
+    if r.returncode:
+        return {"upd:check": f"Updatecontrole werkt niet (exit {r.returncode})"}
+    return {f"upd:{k}": m for k, _, m in (l.partition("\t") for l in r.stdout.splitlines()) if m}
+
 
 def problems():
     p = {}
@@ -26,6 +39,7 @@ def problems():
         unit = line.split()[0] if line.split() else ""
         if unit and unit.removesuffix(".service") not in SERVICES:
             p[f"failed:{unit}"] = f"Unit {unit} is mislukt"
+    p.update(update_problems())
     return p
 
 
