@@ -38,7 +38,7 @@ License: GPL-3.0-or-later.
 `/sonarr` and `/radarr` show library size, upcoming releases, the download queue, recent imports and health warnings (`bin/arr.py`, API v3). Set `SONARR_URL`/`SONARR_KEY` and `RADARR_URL`/`RADARR_KEY` in `bot.env` (key: Settings → General → Security). The digest has a 🎬 Media section with new and upgraded movies/episodes since the previous digest.
 
 ## Plex
-`/plex` shows current streams, library sizes and the 7-day watch history per user (`bin/plex.py`). Set `PLEX_URL`/`PLEX_TOKEN` in `bot.env`. Added items are left to Sonarr/Radarr.
+`/plex` shows current streams, library sizes and the 7-day watch history per user (`bin/plex.py`). Set `PLEX_URL`/`PLEX_TOKEN` in `bot.env`. Optional: `PLEX_OWNER1`, `PLEX_OWNER2` and `PLEX_OWNER2_PATH` split the storage between two owners (files with that text in their path count for the second). Added items are left to Sonarr/Radarr.
 
 ## PetKit
 `/katvoer` (alias `/petkit`) shows the feeder state and the last 7 days of feedings. `bin/petkit-collect` polls the unofficial PetKit cloud every 10 minutes (`PETKIT_USER`, `PETKIT_PASS`, optional `PETKIT_REGION`/`PETKIT_TZ` in `bot.env`) and sends a Telegram message on a new error.

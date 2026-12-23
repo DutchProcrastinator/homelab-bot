@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only Plex stats: current streams, library sizes, watch history (7 days). Stdlib only.
-Reads PLEX_URL and PLEX_TOKEN from the environment (loaded from bot.env by the service wrapper)."""
+Reads PLEX_URL and PLEX_TOKEN from the environment (loaded from bot.env by the service wrapper).
+Optional storage split per owner: files with PLEX_OWNER2_PATH in their path belong to PLEX_OWNER2, the rest to PLEX_OWNER1."""
 import json, os, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta
 
@@ -46,7 +47,9 @@ def gb(b):
 def libs():
     print("== Bibliotheken ==")
     tot = {"movie": 0, "show": 0}
-    own = {"Owner1": 0, "Owner2": 0}  # owner by path: External-Owner2-Plex = Owner2, the rest = Owner1
+    own1, own2, own2_path = (os.environ.get(k, "") for k in ("PLEX_OWNER1", "PLEX_OWNER2", "PLEX_OWNER2_PATH"))
+    split = bool(own1 and own2 and own2_path)
+    own = [0, 0]
     for d in get("/library/sections").get("Directory", []):
         n = get(f"/library/sections/{d['key']}/all", **{"X-Plex-Container-Start": 0, "X-Plex-Container-Size": 0}).get("totalSize", 0)
         unit = {"movie": "films", "show": "series", "artist": "artiesten"}.get(d["type"], "items")
@@ -59,12 +62,12 @@ def libs():
                 for me in m.get("Media", []):
                     for p in me.get("Part", []):
                         b += p.get("size", 0)
-                        own["Owner2" if "/External-Owner2-Plex/" in p.get("file", "") else "Owner1"] += p.get("size", 0)
+                        own[1 if split and own2_path in p.get("file", "") else 0] += p.get("size", 0)
             tot[d["type"]] += b
             size = f", {gb(b)}"
         print(f"- {d['title']}: {n} {unit}{size}" + (" (scant…)" if d.get("refreshing") else ""))
     print(f"Totaal: films {gb(tot['movie'])}, series {gb(tot['show'])}, samen {gb(tot['movie'] + tot['show'])}")
-    print(f"Per eigenaar: Owner1 {gb(own['Owner1'])}, Owner2 {gb(own['Owner2'])}")
+    if split: print(f"Per eigenaar: {own1} {gb(own[0])}, {own2} {gb(own[1])}")
 
 
 def history():
