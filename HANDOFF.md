@@ -5,6 +5,7 @@
 - `fedora.json` backup stats on the LXC renamed to `.off`.
 
 ## Current State
+- LXC: `librelinkup-importer.timer` disabled 2026-12-23 at the user's request, until further notice (`/glucose` shows old data; not a fault). Resume: `systemctl enable --now librelinkup-importer.timer`.
 - No known failures. The missed morning digest ran on enable and failed once (connection reset on send); not resent.
 - `llm: codex gave no answer` seen once in a digest dry run (fallback worked).
 - Proxmox host cron lines (backup stats, unattended-upgrades copy) restored, 07:00 and 19:45 (crontab backup `/root/crontab.bak-2026-12-21`).
