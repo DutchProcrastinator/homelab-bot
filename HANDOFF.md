@@ -10,6 +10,7 @@
 
 ## Completed (2026-12-24)
 - Updater logs readable again; host crontab writes them through a pipe (user's explicit permission). Not yet seen in a real run: after 09:00 on 2026-12-25 `/updates` should show no "niet leesbaar" lines.
+- LXC 302 (Seerr) set to 4 cores by the user: the weekly app updater skipped it as under-provisioned (needs 4 CPU / 4096 MB). Seerr is on 3.5.2 (latest). `/updates` and the alert keep showing SKIPPED until the next app-update run; check CT 302 is OK then.
 
 ## Current State
 - LXC 111 (this bot) starts at boot (`onboot: 1`, set by the user 2026-12-23).
