@@ -8,6 +8,9 @@
 - Update-failure alerts added and deployed; host crontab `PATH` fixed (user's explicit permission).
 - CVE-2026-123007 (NGINX) and CVE-2026-98432 (kernel) checked: Nginx Proxy Manager runs OpenResty 1.31.9.1 (fixed), host kernel is patched.
 
+## Completed (2026-12-24)
+- Updater logs readable again; host crontab writes them through a pipe (user's explicit permission). Not yet seen in a real run: after 09:00 on 2026-12-25 `/updates` should show no "niet leesbaar" lines.
+
 ## Current State
 - LXC 111 (this bot) starts at boot (`onboot: 1`, set by the user 2026-12-23).
 - Host rebooted 2026-12-23 into 7.0.14-36; all 28 guests back. LXC 205 (audiobookshelf) accepted the renamed repository and went 2.39.0 -> 3.0.1. Open: LXC 101 has apache2/wsdd/networkd/logind failing with NAMESPACE errors since at least 2026-12-20 (SMB works).

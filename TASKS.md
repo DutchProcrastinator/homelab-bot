@@ -20,6 +20,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
+- [2026-12-24] Unreadable updater logs fixed on the host: both cron lines now write through `| cat >>` plus `chmod 644` (see DECISIONS.md; backup `/root/crontab.bak-2026-12-24`).
 - [2026-12-23] Failed updates now alert: both LXC updaters failed from 15 to 23 December (`pct: not found`, no `PATH` in the host crontab) while `/updates` showed the last successful result as OK. Parser looks at the latest run; `homelab-alerts` reports failed, stopped, missing or unreadable updaters. Host crontab got a `PATH` line (backup `/root/crontab.bak-2026-12-23`).
 - [2026-12-21] LXC re-enabled (bot, alerts, digests, ASF, PetKit, library, keepalives, logrotate); PC and router collection removed; Proxmox collected by the digest.
 - [2026-12-20] Morning digest agenda shows today + tomorrow ("Vandaag: geen afspraken" when today is empty); no longer claims tomorrow is empty after checking only today.
@@ -36,7 +37,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - [2026-12-17] `/sonarr` and `/radarr` (`bin/arr.py` + thin services): library, upcoming (7/30 days), queue, recent imports, health (AllowedHosts warning ignored). Verified on the real APIs from the LXC.
 - [2026-12-17] `services/adguard.sh` (`/adguard`): AdGuard Home stats via REST at 192.168.0.35. Verified on the real API.
 - [2026-12-17] PetKit: `bin/petkit-collect` (pypetkitapi in the LXC venv, timer 10 min) writes `/var/lib/homelab-bot/petkit/{latest.json,events.jsonl}`; `/katvoer` (alias `/petkit`) shows state + 7-day log; new/cleared errors are sent to Telegram immediately by the collector. Live with the real account; error states untested.
-- [2026-12-17] `/backups`: rclone run stats of the PC (home + system job). Home backup exclusions added. Open (see `HANDOFF.md`): Proxmox rclone stats (PC's SSH key not accepted by the host yet); `update-custom-lxcs.log` is 0600 on the host mount, so `/updates` silently misses the LXC apt section.
+- [2026-12-17] `/backups`: rclone run stats of the PC (home + system job). Home backup exclusions added. Open (see `HANDOFF.md`): Proxmox rclone stats (PC's SSH key not accepted by the host yet).
 - [2026-12-15] Plugin-style services: `# command:`/`# menu:`/`# alias:` headers generate the Telegram menu, `/hulp` and aliases. Commute imported (`services/commute.sh`, `bin/commute.py`); commute-notifier timers on the LXC removed (`/opt/commute-notifier` and the `commute-notifier` project left in place, now unused).
 - [2026-12-15] Telegram command menu: `MENU` in `bin/homelab-bot` is registered with `setMyCommands` at startup and also generates `/hulp`. Underscore forms (`/pc_ai`, `/add_calendar`) map to hyphens. New aliases `/gezondheid`, `/stappen`, `/slaap`, `/hartslag`, `/reistijd`, `/botgebruik`, `/updates`. New command: add it to `MENU`.
 - [2026-12-15] Samsung Health: `services/samsung-health.sh` reads HA REST (`HA_URL`, `HA_TOKEN` in bot.env); Gezondheid section in manual and morning digest. Steps and calories verified; heart rate and sleep not yet seen.
