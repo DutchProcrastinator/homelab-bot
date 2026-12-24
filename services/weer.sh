@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desc: Weather forecast (weer, regen, temperatuur, wind): now, rest of today and tomorrow. Place by weekday: Mon-Fri Work (work), weekend Home (home).
+# desc: Weather forecast (weer, regen, temperatuur, wind): now, rest of today and tomorrow. Place by weekday: Mon-Fri work, weekend home.
 # keywords: weer, weerbericht, voorspelling, regen, temperatuur, buien, vorst, sneeuw, paraplu
 # menu: Weerbericht
 set -euo pipefail

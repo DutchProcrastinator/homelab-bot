@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Forecast via Open-Meteo (no API key), in Dutch plain text.
 
-Location rule by weekday: Mon-Fri work (Work), else home (Home).
+Location rule by weekday: Mon-Fri WORK_PLACE, else HOME_PLACE.
 CLI: weather.py [now|today|tomorrow|all]   (default all, used by services/weer.sh)
-Env: WEATHER_API (override for tests).
+Env: HOME_PLACE and WORK_PLACE as "Name,lat,lon" (in bot.env), WEATHER_API (override for tests).
 """
 import datetime, json, os, sys, urllib.parse, urllib.request
 
-HOME, WORK = "Home", "Work"
-PLACES = {HOME: (52.0, 5.0), WORK: (52.1, 5.1)}
+HOME, WORK = "HOME_PLACE", "WORK_PLACE"
 API = os.environ.get("WEATHER_API", "https://api.open-meteo.com/v1/forecast")
 DAYS = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
 CODES = {0: "☀️ zonnig", 1: "🌤️ overwegend zonnig", 2: "⛅ half bewolkt", 3: "☁️ bewolkt", 45: "🌫️ mist", 48: "🌫️ rijpmist",
@@ -27,8 +26,17 @@ def place_on(date):
     return WORK if date.weekday() < 5 else HOME
 
 
+def lookup(place):
+    """(name, lat, lon) from the environment variable `place`."""
+    try:
+        name, lat, lon = os.environ[place].rsplit(",", 2)
+        return name.strip(), float(lat), float(lon)
+    except (KeyError, ValueError):
+        raise RuntimeError(f'{place} must be set to "Name,lat,lon"') from None
+
+
 def fetch(place):
-    lat, lon = PLACES[place]
+    _, lat, lon = lookup(place)
     q = urllib.parse.urlencode({
         "latitude": lat, "longitude": lon, "timezone": "Europe/Amsterdam", "forecast_days": 3, "wind_speed_unit": "kmh",
         "hourly": "temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m"})
@@ -68,7 +76,7 @@ def report(place, date, h0=0, h1=24, label=None, compact=False):
     t = [r["temperature_2m"] for r in rows]
     wind = max(r["wind_speed_10m"] for r in rows)
     rain = rain_ranges(rows)
-    head = f"📍 {place}" + (f" ({label})" if label else "") + f": {headline(rows)}, {min(t):.0f}–{max(t):.0f}°C"
+    head = f"📍 {lookup(place)[0]}" + (f" ({label})" if label else "") + f": {headline(rows)}, {min(t):.0f}–{max(t):.0f}°C"
     if compact:
         return [head + (", regen " + ", ".join(rain) if rain else ", droog")]
     out = [head, "🌧️ Regen: " + ", ".join(rain) if rain else "☂️ Droog"]
@@ -89,7 +97,7 @@ def main():
     out = []
     if mode in ("now", "all"):
         r = hours(fetch(here), today, now.hour, now.hour + 1)
-        if r: out.append(f"NU in {here}: {r[0]['temperature_2m']:.0f}°C, {CODES.get(r[0]['weather_code'], '')}, wind {r[0]['wind_speed_10m']:.0f} km/h")
+        if r: out.append(f"NU in {lookup(here)[0]}: {r[0]['temperature_2m']:.0f}°C, {CODES.get(r[0]['weather_code'], '')}, wind {r[0]['wind_speed_10m']:.0f} km/h")
     if mode in ("today", "all"):
         out += ["", "VANDAAG (rest van de dag):"] + report(here, today, now.hour, 24)
     if mode in ("tomorrow", "all"):

@@ -3,7 +3,7 @@
 Always-on Telegram bot for a homelab. It runs on a small Linux container (Proxmox LXC), so it keeps working while the desktop is off. It collects nothing from the desktop PC.
 
 ## Weather
-`/weer`, the 07:15 morning digest (agenda, weather today, changes), via Open-Meteo. Place by weekday: Mon-Fri Work, weekend Home.
+`/weer`, the 07:15 morning digest (agenda, weather today, changes), via Open-Meteo. Place by weekday: Mon-Fri work, weekend home; set `HOME_PLACE` and `WORK_PLACE` in `bot.env` as `"Name,lat,lon"`.
 
 ## Planned features
 - Long-polls Telegram (no inbound port), only answers an allowlisted chat ID.
