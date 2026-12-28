@@ -147,20 +147,22 @@ def usage_values():
 
 
 HEALTH_NL = (("steps today:", "Stappen vandaag:"), ("heart rate:", "Hartslag:"), ("resting heart rate:", "Rusthartslag:"),
-             ("heart rate variability:", "HRV:"), ("sleep last night:", "Slaap afgelopen nacht:"),
+             ("heart rate variability:", "HRV:"), ("sleep last night:", "Slaap afgelopen nacht:"), ("nap:", "Dutje:"),
              ("active calories burned:", "Actieve calorieën:"), ("total calories burned:", "Totaal verbrand:"))
 
 
 def health_section(morning=False):
-    """Samsung Health lines (via Home Assistant) in Dutch. morning: only sleep and heart rate (steps are ~0 at 07:15)."""
+    """Samsung Health lines (via Home Assistant) in Dutch. morning: only sleep and resting heart rate/HRV (steps are ~0 at 07:15,
+    the heart rate is one old sample)."""
     out = []
     for l in svc("samsung-health"):
         for en, nl in HEALTH_NL:
             if l.startswith(en):
-                if morning and en in ("steps today:", "active calories burned:", "total calories burned:"): break
+                if morning and en in ("steps today:", "heart rate:", "active calories burned:", "total calories burned:"): break
                 v = l[len(en):]
+                v = v.replace("measured ", "gemeten ")
                 if en.startswith("sleep"):
-                    for a, b in (("deep ", "diep "), ("light ", "licht "), ("awake ", "wakker "), ("latest session only", "alleen laatste sessie")): v = v.replace(a, b)
+                    for a, b in (("deep ", "diep "), ("light ", "licht "), ("awake ", "wakker "), ("latest session only", "alleen laatste sessie"), ("not synced yet", "nog niet binnen")): v = v.replace(a, b)
                 out.append("• " + nl + v)
                 break
     return out
