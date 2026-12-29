@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """GitHub activity for one user, via the public REST API: followers, stars, forks, issues and pull requests.
 
-Env: GITHUB_USER, optional GITHUB_TOKEN (only raises the rate limit; public data needs none).
+Env: GITHUB_USER, optional GITHUB_TOKEN. Public data needs no token, but without one the limit is 60 requests per hour
+per IP address (one report takes about 20); with a fine-grained read-only token it is 5000.
 Run directly it prints totals and the last 7 days of issue/PR activity (/github). The evening digest uses changes().
 """
-import datetime, json, os, sys, urllib.parse, urllib.request
+import datetime, json, os, sys, urllib.error, urllib.parse, urllib.request
 
 API = os.environ.get("GITHUB_API", "https://api.github.com")
 MAX_ITEMS = 15  # issues/PRs per report, each may cost one or two extra requests
@@ -71,7 +72,8 @@ def activity(user, since):
     """Lines for issues/PRs since `since` (ISO UTC): in the user's repositories, or elsewhere with the user involved.
     Things the user did alone (opening or closing their own items in their own repositories) are left out."""
     items = {}
-    for q in (f"user:{user}", f"involves:{user}"):
+    # fine-grained tokens require is:issue or is:pr in every search
+    for q in (f"{who} is:{kind}" for who in (f"user:{user}", f"involves:{user}") for kind in ("issue", "pr")):
         for i in get("/search/issues", q=f"{q} updated:>{since}", sort="updated", per_page=50)["items"]:
             items[i["html_url"]] = i
     out, checked = [], 0
@@ -114,6 +116,15 @@ def changes(state):
     return out, new
 
 
+def explain(e):
+    """Dutch one-line reason for a failed request."""
+    if isinstance(e, urllib.error.HTTPError) and e.code in (403, 429) and e.headers.get("x-ratelimit-remaining") == "0":
+        reset = datetime.datetime.fromtimestamp(int(e.headers.get("x-ratelimit-reset", 0)))
+        hint = "" if os.environ.get("GITHUB_TOKEN") else " Met GITHUB_TOKEN in bot.env is de limiet 5000 per uur."
+        return f"GitHub-limiet bereikt, weer beschikbaar om {reset:%H:%M}.{hint}"
+    return f"GitHub niet bereikbaar: {e}"
+
+
 def report():
     user = os.environ.get("GITHUB_USER")
     if not user: return ["GitHub: no GITHUB_USER in bot.env"]
@@ -130,4 +141,4 @@ if __name__ == "__main__":
     try:
         print("\n".join(report()))
     except (OSError, ValueError, KeyError) as e:
-        sys.exit(f"GitHub niet bereikbaar: {e}")
+        print(explain(e))
