@@ -2,7 +2,7 @@
 """GitHub activity for one user, via the public REST API: followers, stars, forks, issues and pull requests.
 
 Env: GITHUB_USER, optional GITHUB_TOKEN. Public data needs no token, but without one the limit is 60 requests per hour
-per IP address (one report takes about 20); with a fine-grained read-only token it is 5000.
+per IP address (a report takes about 5 to 30, depending on activity); with a fine-grained read-only token it is 5000.
 Run directly it prints totals and the last 7 days of issue/PR activity (/github). The evening digest uses changes().
 """
 import datetime, json, os, sys, urllib.error, urllib.parse, urllib.request
