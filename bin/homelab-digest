@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Digest. Scheduled: `homelab-digest morning` (07:15: agenda, weather, changes) and `homelab-digest evening` (20:00: only important
 changes, a short "niets nieuws" line when nothing changed). Changes = Proxmox guests down/updater failures, library reservations/loans, new/upgraded movies and episodes (Radarr/Sonarr).
+Evening also shows GitHub activity (followers, stars, forks, issues, pull requests) since the previous evening digest.
 Morning also shows Steam wallet income (card sales, ASF wallet ledger) since the previous morning digest.
 The manual /digest (--print) shows everything: glucose, usage, Proxmox traffic, ...
 
@@ -48,6 +49,15 @@ def wallet_section(since):
     month = W.changes(datetime.datetime.now().strftime("%Y-%m"))[0]
     return [f"Steam-wallet: {W.money(e, cur, plus=True, comma=True)} door kaartverkoop"
             f" (deze maand {W.money(month, cur, plus=True, comma=True)})" + (f", {W.money(sp, cur, comma=True)} uitgegeven" if sp else "")]
+
+
+def github_section(old):
+    """GitHub changes since the snapshot `old`. -> (lines, new snapshot); on failure the old one, so nothing gets lost."""
+    import gh
+    try: return gh.changes(old)
+    except Exception as e:
+        print(f"github failed: {e!r}", file=sys.stderr)
+        return [], old
 
 
 def agenda_section(days=2, tomorrow_only=False):
@@ -231,6 +241,8 @@ def build(print_all):
         wx = weather.report(weather.place_on(tm), tm, 6, 23, label=weather.DAYS[tm.weekday()])
     except Exception: wx = []
     if wx: out += ["🌦️ Weer morgen"] + wx + [""]
+    ghl = github_section(None)[0]
+    if ghl: out += ["🐙 GitHub (24u)"] + ["• " + l for l in ghl] + [""]
     px = svc("proxmox")
     down = [l for l in px if l.startswith(("Gestopt", "Proxmox API"))]
     out += ["🖥️ Proxmox", px[0] if px else "geen data"] + down
@@ -276,6 +288,10 @@ def build_auto(mode):
     try: md = media_section(since)
     except Exception: md, now_iso = [], since  # failed: retry the same window next time
     if md: out += ["🎬 Media"] + ["• " + l for l in md] + [""]
+    gh_state = state.get("github")
+    if not morning:
+        ghl, gh_state = github_section(gh_state)
+        if ghl: out += ["🐙 GitHub"] + ["• " + l for l in ghl] + [""]
     wallet_ts = state.get("wallet")
     if morning:  # once a day: income since the previous morning digest
         now_local = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
@@ -294,7 +310,7 @@ def build_auto(mode):
         new_seen += [k for k, _ in items]
         fresh = [t for k, t in items if k not in seen]
         if fresh: out += [title] + ["• " + t for t in fresh] + [""]
-    return "\n".join(out).strip(), {**state, "bib": bib_sig, "seen": new_seen, "media": now_iso, "wallet": wallet_ts}
+    return "\n".join(out).strip(), {**state, "bib": bib_sig, "seen": new_seen, "media": now_iso, "wallet": wallet_ts, "github": gh_state}
 
 
 def send(text):

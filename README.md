@@ -34,6 +34,9 @@ bash, python3 (stdlib), systemd, curl, Claude Code CLI.
 
 License: GPL-3.0-or-later.
 
+## GitHub
+`/github` shows followers, stars, forks, open issues and pull requests, and the last 7 days of activity (`bin/gh.py`). The evening digest has a 🐙 GitHub section with what changed since the previous evening: followers gained or lost, stars, forks, new or closed issues and pull requests, and comments and reviews by others, also on items you filed elsewhere. Set `GITHUB_USER` in `bot.env`. Public data only, so no token is needed (`GITHUB_TOKEN` is optional, for a higher rate limit).
+
 ## Sonarr / Radarr
 `/sonarr` and `/radarr` show library size, upcoming releases, the download queue, recent imports and health warnings (`bin/arr.py`, API v3). Set `SONARR_URL`/`SONARR_KEY` and `RADARR_URL`/`RADARR_KEY` in `bot.env` (key: Settings → General → Security). The digest has a 🎬 Media section with new and upgraded movies/episodes since the previous digest.
 

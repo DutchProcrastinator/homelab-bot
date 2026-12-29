@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""GitHub activity for one user, via the public REST API: followers, stars, forks, issues and pull requests.
+
+Env: GITHUB_USER, optional GITHUB_TOKEN (only raises the rate limit; public data needs none).
+Run directly it prints totals and the last 7 days of issue/PR activity (/github). The evening digest uses changes().
+"""
+import datetime, json, os, sys, urllib.parse, urllib.request
+
+API = os.environ.get("GITHUB_API", "https://api.github.com")
+MAX_ITEMS = 15  # issues/PRs per report, each may cost one or two extra requests
+
+
+def get(path, **params):
+    url = path if path.startswith("https://") else API + path
+    if params: url += "?" + urllib.parse.urlencode(params)
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "homelab-bot"}
+    if os.environ.get("GITHUB_TOKEN") and url.startswith(API + "/"): headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+        return json.load(r)
+
+
+def pages(path, **params):
+    out = []
+    for page in range(1, 11):
+        rows = get(path, per_page=100, page=page, **params)
+        out += rows
+        if len(rows) < 100: break
+    return out
+
+
+def iso(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def ago(**delta):
+    return iso(datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(**delta))
+
+
+def snapshot(user):
+    """Followers, and star and fork counts per repository."""
+    repos = pages(f"/users/{user}/repos", type="owner")
+    return {"followers": sorted(u["login"] for u in pages(f"/users/{user}/followers")),
+            "stars": {r["name"]: r["stargazers_count"] for r in repos if r["stargazers_count"]},
+            "forks": {r["name"]: r["forks_count"] for r in repos if r["forks_count"]}}
+
+
+def actors(user, repo, kind, since):
+    """Who caused `kind` events (WatchEvent = star) in the repo since `since`. The stargazers list needs a login, events do not."""
+    try:
+        events = get(f"/repos/{user}/{repo}/events", per_page=100)
+    except OSError:
+        return []
+    return sorted({e["actor"]["login"] for e in events if e["type"] == kind and e["created_at"] > since})
+
+
+def diff(user, old, new):
+    """Lines describing followers, stars and forks gained or lost between two snapshots."""
+    out = []
+    was, now = set(old["followers"]), set(new["followers"])
+    out += [f"Nieuwe volger: {u}" for u in sorted(now - was)] + [f"Volgt niet meer: {u}" for u in sorted(was - now)]
+    for key, kind, icon, one, many in (("stars", "WatchEvent", "⭐", "ster", "sterren"), ("forks", "ForkEvent", "🍴", "fork", "forks")):
+        for repo in sorted(set(old[key]) | set(new[key])):
+            n = new[key].get(repo, 0) - old[key].get(repo, 0)
+            if not n: continue
+            who = actors(user, repo, kind, old["since"]) if n > 0 else []
+            out.append(f"{icon} {repo}: {n:+d} {one if abs(n) == 1 else many}" + (f" ({', '.join(who)})" if who else ""))
+    return out
+
+
+def activity(user, since):
+    """Lines for issues/PRs since `since` (ISO UTC): in the user's repositories, or elsewhere with the user involved.
+    Things the user did alone (opening or closing their own items in their own repositories) are left out."""
+    items = {}
+    for q in (f"user:{user}", f"involves:{user}"):
+        for i in get("/search/issues", q=f"{q} updated:>{since}", sort="updated", per_page=50)["items"]:
+            items[i["html_url"]] = i
+    out, checked = [], 0
+    for url, i in sorted(items.items(), key=lambda kv: kv[1]["updated_at"], reverse=True):
+        if checked == MAX_ITEMS:
+            out.append("… en meer, zie github.com/notifications"); break
+        repo = i["repository_url"].split("/repos/", 1)[1]
+        owner, name = repo.split("/")
+        mine_repo, mine = owner.lower() == user.lower(), i["user"]["login"].lower() == user.lower()
+        pr = i.get("pull_request")
+        ref = f"{'PR' if pr else 'issue'} {name if mine_repo else repo}#{i['number']}"
+        title = " ".join(i["title"].split())[:80]
+        what = []
+        if i["created_at"] > since and not mine:
+            what.append(f"nieuw van {i['user']['login']}")
+        if (i["closed_at"] or "") > since and not (mine and mine_repo):
+            what.append("gemerged" if pr and pr.get("merged_at") else "gesloten")
+        checked += 1
+        who = []
+        if i["comments"]:
+            who += [c["user"]["login"] for c in get(i["comments_url"], since=since, per_page=100) if c["created_at"] > since]
+        if pr:
+            who += [r["user"]["login"] for r in get(f"/repos/{repo}/pulls/{i['number']}/reviews", per_page=100)
+                    if r.get("user") and (r.get("submitted_at") or "") > since]
+        others = sorted({w for w in who if w.lower() != user.lower()})
+        if others: what.append("reactie van " + ", ".join(others))
+        if what: out.append(f"{ref} ({', '.join(what)}): {title}\n  {url}")
+    return out
+
+
+def changes(state):
+    """Changes since `state` (the dict returned last time, or None). -> (lines, new state).
+    The first run only records followers/stars/forks, and reports issues/PRs of the last 24 hours."""
+    user = os.environ.get("GITHUB_USER")
+    if not user: return [], state
+    now = ago()
+    new = {**snapshot(user), "since": now}
+    out = diff(user, state, new) if state else []
+    out += activity(user, (state or {}).get("since") or ago(hours=24))
+    return out, new
+
+
+def report():
+    user = os.environ.get("GITHUB_USER")
+    if not user: return ["GitHub: no GITHUB_USER in bot.env"]
+    s = snapshot(user)
+    open_q = {k: get("/search/issues", q=f"user:{user} is:open is:{k}", per_page=1)["total_count"] for k in ("issue", "pr")}
+    out = [f"Volgers: {len(s['followers'])}",
+           f"Sterren: {sum(s['stars'].values())}" + "".join(f", {r} {n}" for r, n in s["stars"].items()),
+           f"Forks: {sum(s['forks'].values())}" + "".join(f", {r} {n}" for r, n in s["forks"].items()),
+           f"Open in eigen repos: {open_q['issue']} issues, {open_q['pr']} pull requests", "", "Laatste 7 dagen:"]
+    return out + (activity(user, ago(days=7)) or ["niets"])
+
+
+if __name__ == "__main__":
+    try:
+        print("\n".join(report()))
+    except (OSError, ValueError, KeyError) as e:
+        sys.exit(f"GitHub niet bereikbaar: {e}")

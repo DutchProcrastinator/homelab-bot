@@ -15,6 +15,9 @@
 ## Completed (2026-12-27)
 - Alert "Unit logrotate.service is mislukt" on the LXC: `rsyslog` has been disabled there since 2026-12-20 (SSD-write cleanup; journald keeps the logs), so the postrotate HUP failed on the first weekly rotation after it. The leftover logs were rotated and are now empty (`notifempty` skips them); the rerun succeeded, no config changed.
 
+## Completed (2026-12-29)
+- GitHub section in the evening digest and `/github` added. Deployed by copying the changed files (no `rsync --delete`); `GITHUB_USER` added to bot.env.
+
 ## Current State
 - LXC 111 (this bot) starts at boot (`onboot: 1`, set by the user 2026-12-23).
 - Host rebooted 2026-12-23 into 7.0.14-36; all 28 guests back. LXC 205 (audiobookshelf) accepted the renamed repository and went 2.39.0 -> 3.0.1. Open: LXC 101 has apache2/wsdd/networkd/logind failing with NAMESPACE errors since at least 2026-12-20 (SMB works).

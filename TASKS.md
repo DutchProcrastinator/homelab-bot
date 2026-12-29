@@ -20,6 +20,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
+- [2026-12-29] GitHub activity: `/github` and a section in the evening digest (followers, stars, forks, issues, PRs, comments/reviews by others).
 - [2026-12-24] Unreadable updater logs fixed on the host: both cron lines now write through `| cat >>` plus `chmod 644` (see DECISIONS.md; backup `/root/crontab.bak-2026-12-24`).
 - [2026-12-23] Failed updates now alert: both LXC updaters failed from 15 to 23 December (`pct: not found`, no `PATH` in the host crontab) while `/updates` showed the last successful result as OK. Parser looks at the latest run; `homelab-alerts` reports failed, stopped, missing or unreadable updaters. Host crontab got a `PATH` line (backup `/root/crontab.bak-2026-12-23`).
 - [2026-12-21] LXC re-enabled (bot, alerts, digests, ASF, PetKit, library, keepalives, logrotate); PC and router collection removed; Proxmox collected by the digest.
