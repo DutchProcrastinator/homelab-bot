@@ -6,6 +6,7 @@ Env: BOT_TOKEN, CHAT_ID (required); TG_API, HOMELAB_SERVICES, LLM_ORDER, CODEX_B
 import json, os, re, shutil, subprocess, sys, threading, time, urllib.request, urllib.parse
 
 from llm import llm
+import testoutput
 
 TOKEN = os.environ["BOT_TOKEN"]
 CHAT_ID = int(os.environ["CHAT_ID"])
@@ -197,7 +198,7 @@ MENU_TAIL = [
     ("annuleer", "Bibliotheek: annuleer"), ("pauzeer", "Bibliotheek: pauzeer"), ("ophaalplek", "Bibliotheek: ophaalplek"),
     ("controle", "Bibliotheek: controle"), ("bib", "Bibliotheek-commando <commando>"),
     ("add_calendar", "Agenda koppelen <ics-url> [naam]"), ("calendars", "Gekoppelde agenda's"), ("remove_calendar", "Agenda ontkoppelen <naam>"),
-    ("vraag", "Stel een vraag aan de AI <vraag>"), ("diensten", "Alle services (/<naam> = ruwe output)"), ("hulp", "Alle commando's"),
+    ("vraag", "Stel een vraag aan de AI <vraag>"), ("diensten", "Alle services (/<naam> = ruwe output)"), ("testoutput", "Voorbeeld van digests en meldingen (nepdata)"), ("hulp", "Alle commando's"),
 ]
 
 
@@ -316,6 +317,8 @@ def handle(text):
         if base and ALIASES.get(base, base) in ("/digest", "/vraag"):
             cmd, backend = ALIASES.get(base, base), b
     env = {**os.environ, "LLM_ORDER": backend} if backend else None
+    if cmd == "/testoutput":
+        return testoutput.TEXT
     if cmd == "/add-calendar":
         return add_calendar(text)
     if cmd == "/calendars":
