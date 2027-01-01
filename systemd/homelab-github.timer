@@ -1,0 +1,9 @@
+[Unit]
+Description=Check GitHub for new issues and pull requests every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

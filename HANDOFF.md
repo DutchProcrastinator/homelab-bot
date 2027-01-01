@@ -1,5 +1,8 @@
 # HANDOFF.md
 
+## GitHub messages (2027-01-01)
+- `homelab-github.timer` is enabled on the LXC (files copied with `scp`). No real Telegram message seen yet; `journalctl -u homelab-github` shows failures.
+
 ## DNS drops (2027-01-01)
 - The LXC uses the router (192.168.0.1), which forwards to AdGuard. Probed from the LXC: router lost 10 of about 1,300 lookups, AdGuard direct (192.168.0.35) lost none.
 - Decided: leave DNS as it is, the loss is too small to justify a change (see `DECISIONS.md`).

@@ -1,0 +1,7 @@
+[Unit]
+Description=homelab-bot GitHub notifications
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homelab-bot/bot.env
+ExecStart=/opt/homelab-bot/bin/homelab-github

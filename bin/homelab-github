@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Messages the allowlisted chat when others open, close, merge, comment on or review issues and pull requests
+(in the user's repositories, or elsewhere with the user involved). Run by homelab-github.timer.
+
+Env: BOT_TOKEN, CHAT_ID, GITHUB_USER, optional GITHUB_TOKEN, GITHUB_STATE
+(/var/lib/homelab-bot/github-events.json), ALERT_DRY=1 (print instead of send).
+The first run only records where to start. A failed run keeps the state, so the next one catches up.
+"""
+import datetime, json, os, sys, urllib.parse, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gh
+
+STATE = os.environ.get("GITHUB_STATE", "/var/lib/homelab-bot/github-events.json")
+OVERLAP = datetime.timedelta(minutes=15)  # GitHub's search index lags, so look back past the previous run
+
+
+def send(text):
+    if os.environ.get("ALERT_DRY"):
+        print("WOULD SEND:", text); return
+    api = os.environ.get("TG_API", "https://api.telegram.org") + f"/bot{os.environ['BOT_TOKEN']}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text,
+                                   "disable_web_page_preview": "true"}).encode()
+    urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+
+
+def save(state):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE + ".tmp", "w") as f:
+        json.dump(state, f)
+    os.replace(STATE + ".tmp", STATE)
+
+
+def main():
+    user = os.environ.get("GITHUB_USER")
+    if not user: return
+    try:
+        with open(STATE) as f:
+            state = json.load(f)
+    except (OSError, ValueError):
+        state = None
+    now = datetime.datetime.now(datetime.timezone.utc)
+    last = datetime.datetime.fromisoformat(state["at"]) if state else now
+    # never report from before the first run
+    start = state["start"] if state else gh.iso(now)
+    found = gh.events(user, max(start, gh.iso(last - OVERLAP)))
+    sent = (state or {}).get("sent", [])
+    for key, text in reversed(found):
+        if key in sent: continue
+        send(text[:4000])
+        sent.append(key)
+        save({"start": start, "at": last.isoformat(), "sent": sent[-500:]})  # a later failure must not resend this one
+    save({"start": start, "at": now.isoformat(), "sent": sent[-500:]})
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError) as e:
+        sys.exit(gh.explain(e))

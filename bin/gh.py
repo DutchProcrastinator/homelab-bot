@@ -3,7 +3,7 @@
 
 Env: GITHUB_USER, optional GITHUB_TOKEN. Public data needs no token, but without one the limit is 60 requests per hour
 per IP address (a report takes about 5 to 30, depending on activity); with a fine-grained read-only token it is 5000.
-Run directly it prints totals and the last 7 days of issue/PR activity (/github). The evening digest uses changes().
+Run directly it prints totals and the last 7 days of issue/PR activity (/github). The evening digest uses changes(), bin/homelab-github uses events().
 """
 import datetime, json, os, socket, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -75,16 +75,53 @@ def diff(user, old, new):
     return out
 
 
-def activity(user, since):
-    """Lines for issues/PRs since `since` (ISO UTC): in the user's repositories, or elsewhere with the user involved.
-    Things the user did alone (opening or closing their own items in their own repositories) are left out."""
+def search(user, since):
+    """Issues/PRs updated since `since`, in the user's repositories or with the user involved, newest first."""
     items = {}
     # fine-grained tokens require is:issue or is:pr in every search
     for q in (f"{who} is:{kind}" for who in (f"user:{user}", f"involves:{user}") for kind in ("issue", "pr")):
         for i in get("/search/issues", q=f"{q} updated:>{since}", sort="updated", per_page=50)["items"]:
             items[i["html_url"]] = i
+    return sorted(items.items(), key=lambda kv: kv[1]["updated_at"], reverse=True)
+
+
+def events(user, since):
+    """(key, message) per thing others did since `since`: opened, closed or merged, commented, reviewed.
+    The key is stable, so a caller with overlapping windows can skip what it already sent."""
+    out, me = [], user.lower()
+    for url, i in search(user, since):
+        repo = i["repository_url"].split("/repos/", 1)[1]
+        owner, name = repo.split("/")
+        mine_repo, mine = owner.lower() == me, i["user"]["login"].lower() == me
+        pr = i.get("pull_request")
+        ref = f"{'PR' if pr else 'issue'} {name if mine_repo else repo}#{i['number']}"
+        title = " ".join(i["title"].split())[:80]
+
+        def add(key, head, link=url):
+            out.append((key, f"{head}: {title}\n{link}"))
+
+        if i["created_at"] > since and not mine:
+            add(f"{url} new", f"🆕 Nieuwe {ref} van {i['user']['login']}")
+        if (i["closed_at"] or "") > since and not (mine and mine_repo):
+            add(f"{url} closed {i['closed_at']}", f"✔️ {ref} {'gemerged' if pr and pr.get('merged_at') else 'gesloten'}")
+        if i["comments"]:
+            for c in get(i["comments_url"], since=since, per_page=100):
+                who = c["user"]["login"]
+                if c["created_at"] > since and who.lower() != me:
+                    add(c["html_url"], f"💬 Reactie van {who} op {ref}", c["html_url"])
+        if pr:
+            for r in pages(f"/repos/{repo}/pulls/{i['number']}/reviews"):
+                who = (r.get("user") or {}).get("login", "")
+                if who and who.lower() != me and (r.get("submitted_at") or "") > since:
+                    add(r["html_url"], f"🔎 Review van {who} op {ref}", r["html_url"])
+    return out
+
+
+def activity(user, since):
+    """Lines for issues/PRs since `since` (ISO UTC): in the user's repositories, or elsewhere with the user involved.
+    Things the user did alone (opening or closing their own items in their own repositories) are left out."""
     out, checked = [], 0
-    for url, i in sorted(items.items(), key=lambda kv: kv[1]["updated_at"], reverse=True):
+    for url, i in search(user, since):
         if checked == MAX_ITEMS:
             out.append("… en meer, zie github.com/notifications"); break
         repo = i["repository_url"].split("/repos/", 1)[1]

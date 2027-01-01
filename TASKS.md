@@ -20,6 +20,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
+- [2027-01-01] GitHub messages: `bin/homelab-github` sends new issues/PRs, comments, reviews and closes by others every 5 minutes. Tested with a fake API and a dry run on the LXC; no real message seen yet.
 - [2027-01-01] Daily numbers: `/stats` and a 📈 Cijfers section in the evening digest (GitHub totals, release downloads, views/clones; Nexus Mods downloads/endorsements; Bluesky followers, likes, reposts, replies).
 - [2026-12-31] `/testoutput`: made-up example of the morning/evening digest and alerts (`bin/testoutput.py`).
 - [2026-12-29] GitHub activity: `/github` and a section in the evening digest (followers, stars, forks, issues, PRs, comments/reviews by others).
