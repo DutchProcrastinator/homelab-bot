@@ -1,5 +1,9 @@
 # HANDOFF.md
 
+## DNS drops (2027-01-01)
+- The LXC uses the router (192.168.0.1), which forwards to AdGuard. Probed from the LXC: router lost 10 of about 1,300 lookups, AdGuard direct (192.168.0.35) lost none.
+- Proposed, not applied: nameservers `192.168.0.35 192.168.0.1` for LXC 111 (`pct set 111 --nameserver`, needs Proxmox host permission).
+
 ## Daily numbers (2027-01-01)
 - `bin/stats.py` deployed: GitHub, Nexus Mods, Bluesky. All settings are in `bot.env` and verified with `services/stats.sh`. Not yet seen in a real evening digest.
 - `BLUESKY_PASS` in `bot.env` is unused.
