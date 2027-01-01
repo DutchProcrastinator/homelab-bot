@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Messages the allowlisted chat when a Steam Family member gets a new game. Run by homelab-steamfamily.timer.
+Reads the family shared library, so the member's profile may be private; games they mark private are not in it.
+
+  homelab-steamfamily login   sign in once by scanning a QR code with the Steam app (needs qrencode)
+  homelab-steamfamily list    show the newest games per watched member, sends nothing
+  homelab-steamfamily         check for new games
+
+Env: BOT_TOKEN, CHAT_ID, STEAM_WATCH ("steamid64:Name,..."; empty = every other member), STEAM_DATA
+(/var/lib/homelab-bot/steamfamily), ALERT_DRY=1 (print instead of send).
+The first check only records what is there. The login is stored in STEAM_DATA/login.json (mode 600).
+"""
+import base64, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+
+DATA = os.environ.get("STEAM_DATA", "/var/lib/homelab-bot/steamfamily")
+LOGIN, STATE = DATA + "/login.json", DATA + "/state.json"
+MOBILE = 3  # EAuthTokenPlatformType: the only one whose tokens can be renewed over plain HTTPS
+
+
+class SteamError(Exception):
+    pass
+
+
+def call(service, method, params, post=False):
+    url = f"https://api.steampowered.com/{service}/{method}/v1/"
+    data = None
+    if post:
+        data = urllib.parse.urlencode({"input_json": json.dumps(params)}).encode()
+    else:
+        url += "?" + urllib.parse.urlencode(params)
+    # errors name the method only: the URL and parameters carry tokens
+    try:
+        with urllib.request.urlopen(url, data, timeout=30) as r:
+            result = r.headers.get("x-eresult", "1")
+            body = json.load(r)
+    except urllib.error.HTTPError as e:
+        raise SteamError(f"{method}: HTTP {e.code} (eresult {e.headers.get('x-eresult')})") from None
+    if result != "1":
+        raise SteamError(f"{method}: eresult {result}")
+    return body.get("response", {})
+
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+
+
+def save(path, value):
+    os.makedirs(DATA, mode=0o700, exist_ok=True)
+    with os.fdopen(os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(value, f)
+    os.replace(path + ".tmp", path)
+
+
+def steamid_of(token):
+    part = token.split(".")[1]
+    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["sub"]
+
+
+def login():
+    device = {"device_friendly_name": "homelab-bot", "platform_type": MOBILE, "os_type": -500,
+              "gaming_device_type": 528}
+    s = call("IAuthenticationService", "BeginAuthSessionViaQR", {
+        "device_friendly_name": "homelab-bot", "platform_type": MOBILE, "website_id": "Mobile",
+        "device_details": device}, post=True)
+    client_id, url = s["client_id"], s["challenge_url"]
+    shown = None
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        if url != shown:  # Steam replaces the code every so often
+            print("\nScan with the Steam app (Steam Guard tab > scan QR code):\n", flush=True)
+            subprocess.run(["qrencode", "-t", "ANSIUTF8", url], check=True)
+            shown = url
+        time.sleep(s.get("interval", 5))
+        r = call("IAuthenticationService", "PollAuthSessionStatus",
+                 {"client_id": client_id, "request_id": s["request_id"]}, post=True)
+        if r.get("refresh_token"):
+            save(LOGIN, {"refresh_token": r["refresh_token"]})
+            print(f"Logged in. Stored in {LOGIN}.")
+            return
+        client_id = r.get("new_client_id", client_id)
+        url = r.get("new_challenge_url", url)
+    sys.exit("No scan within 5 minutes.")
+
+
+def access_token():
+    stored = load(LOGIN)
+    if not stored:
+        raise SteamError("not logged in")
+    token = stored["refresh_token"]
+    r = call("IAuthenticationService", "GenerateAccessTokenForApp",
+             {"refresh_token": token, "steamid": steamid_of(token), "renewal_type": 1}, post=True)
+    if r.get("refresh_token"):  # Steam hands out a fresh login when the old one nears its end
+        save(LOGIN, {"refresh_token": r["refresh_token"]})
+    if not r.get("access_token"):
+        raise SteamError("GenerateAccessTokenForApp: no token")
+    return r["access_token"], steamid_of(token)
+
+
+def library():
+    """(own steamid, apps in the family library)"""
+    token, me = access_token()
+    group = call("IFamilyGroupsService", "GetFamilyGroupForUser", {"access_token": token}).get("family_groupid")
+    if not group:
+        raise SteamError("this account is not in a Steam Family")
+    apps = call("IFamilyGroupsService", "GetSharedLibraryApps", {
+        "access_token": token, "family_groupid": group, "include_own": "true",
+        "include_excluded": "true", "include_free": "false", "language": "english"}).get("apps", [])
+    if not apps:  # never record an empty answer: every game would look new next time
+        raise SteamError("GetSharedLibraryApps: empty library")
+    return me, apps
+
+
+def watched():
+    pairs = (p.partition(":") for p in os.environ.get("STEAM_WATCH", "").split(",") if p.strip())
+    return {i.strip(): n.strip() for i, _, n in pairs}
+
+
+def new_games(apps, me, watch, seen, since):
+    """(owner, app) pairs not seen before. Old acquisitions only count when the game was already
+    in the library through someone else, so that a game turning visible again is not reported."""
+    known = {k.split(":")[0] for k in seen}
+    found = []
+    for a in apps:
+        for owner in a.get("owner_steamids", []):
+            if owner == me or (watch and owner not in watch) or f"{a['appid']}:{owner}" in seen:
+                continue
+            if a.get("rt_time_acquired", 0) >= since or str(a["appid"]) in known:
+                found.append((owner, a))
+    return sorted(found, key=lambda x: x[1].get("rt_time_acquired", 0))
+
+
+def message(owner, app, watch):
+    note = "\n(niet te delen met de familie)" if app.get("exclude_reason") else ""
+    return (f"🎮 {watch.get(owner) or 'Een familielid'} heeft een nieuw spel: {app.get('name') or app['appid']}{note}\n"
+            f"https://store.steampowered.com/app/{app['appid']}")
+
+
+def send(text):
+    if os.environ.get("ALERT_DRY"):
+        print("WOULD SEND:", text); return
+    api = os.environ.get("TG_API", "https://api.telegram.org") + f"/bot{os.environ['BOT_TOKEN']}/sendMessage"
+    data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
+    urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+
+
+def check():
+    if not load(LOGIN):
+        return  # not set up yet
+    state = load(STATE) or {}
+    try:
+        me, apps = library()
+    except SteamError as e:
+        # one message when the login stops working; other failures only show in the journal
+        if "GenerateAccessTokenForApp" in str(e) and not state.get("login_failed"):
+            send("⚠️ Steam-login werkt niet meer. Log opnieuw in met: homelab-steamfamily login")
+            save(STATE, {**state, "login_failed": True})
+        raise
+    now = int(time.time())
+    start = state.get("start", now)
+    watch = watched()
+    seen = set(state.get("seen", []))
+    if "seen" in state:
+        for owner, app in new_games(apps, me, watch, seen, start - 86400):
+            send(message(owner, app, watch))
+            seen.add(f"{app['appid']}:{owner}")
+            save(STATE, {"start": start, "seen": sorted(seen)})  # a later failure must not resend this one
+    seen.update(f"{a['appid']}:{o}" for a in apps for o in a.get("owner_steamids", []))
+    if state != {"start": start, "seen": sorted(seen)}:  # about 1 MB: only write changes
+        save(STATE, {"start": start, "seen": sorted(seen)})
+
+
+def show():
+    me, apps = library()
+    watch = watched()
+    owners = watch or {o: "" for a in apps for o in a.get("owner_steamids", []) if o != me}
+    for owner, name in owners.items():
+        games = sorted((a for a in apps if owner in a.get("owner_steamids", [])),
+                       key=lambda a: a.get("rt_time_acquired", 0), reverse=True)
+        print(f"{name or owner}: {len(games)} games")
+        for a in games[:5]:
+            day = time.strftime("%Y-%m-%d", time.localtime(a.get("rt_time_acquired", 0)))
+            print(f"  {day} {a.get('name')}")
+
+
+if __name__ == "__main__":
+    command = {"login": login, "list": show, None: check}.get(sys.argv[1] if len(sys.argv) > 1 else None)
+    if not command:
+        sys.exit(__doc__)
+    try:
+        command()
+    except (SteamError, OSError, ValueError, KeyError) as e:
+        sys.exit(f"{type(e).__name__}: {e}")

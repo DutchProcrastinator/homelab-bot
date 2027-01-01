@@ -1,5 +1,9 @@
 # HANDOFF.md
 
+## Steam Family messages (2027-01-01)
+- `bin/homelab-steamfamily` + timer deployed (scp) and enabled; `qrencode` installed; `STEAM_WATCH` set in `bot.env`.
+- Logged in and verified on the real library (2027-01-01 evening run; one real test message sent). Renewal of the login itself (Steam sending a new refresh token near expiry) is untested.
+
 ## GitHub messages (2027-01-01)
 - `homelab-github.timer` is enabled on the LXC (files copied with `scp`). No real Telegram message seen yet; `journalctl -u homelab-github` shows failures.
 

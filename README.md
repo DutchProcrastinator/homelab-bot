@@ -38,6 +38,9 @@ License: GPL-3.0-or-later.
 ## GitHub
 `/github` shows followers, stars, forks, open issues and pull requests, and the last 7 days of activity (`bin/gh.py`). The evening digest has a 🐙 GitHub section with what changed since the previous evening: followers gained or lost, stars, forks, new or closed issues and pull requests, and comments and reviews by others, also on items you filed elsewhere. Set `GITHUB_USER` in `bot.env`. Every 5 minutes `bin/homelab-github` (`homelab-github.timer`) also sends a message for each new issue or pull request, comment, review and close or merge by others, once each. It reads public data only. Without a token GitHub allows 60 requests per hour per IP address, which a few `/github` calls use up, so set `GITHUB_TOKEN` (fine-grained read-only token; 5000 per hour; see Daily numbers for the permission).
 
+## Steam Family
+`bin/homelab-steamfamily` (hourly, `homelab-steamfamily.timer`) sends a message when a family member gets a new game. It reads the family shared library, so their profile may be private; games they mark private do not show. Set `STEAM_WATCH="steamid64:Name"` in `bot.env` (comma-separated; empty watches every other member). Sign in once with your own account: install `qrencode`, run `/opt/homelab-bot/bin/homelab-steamfamily login` on the bot host and scan the code with the Steam app. The login is kept in `/var/lib/homelab-bot/steamfamily/login.json` (mode 600) and gives access to your account, so protect that host. `homelab-steamfamily list` shows the newest games per watched member.
+
 ## Daily numbers
 The evening digest has a 📈 Cijfers section with totals and the difference since the previous evening, also when nothing changed (`bin/stats.py`); `/stats` shows the current totals (GitHub as fetched by the last evening digest, since that takes about a minute; the reply says when), and `stats.jsonl` next to the digest state keeps one line per day.
 
