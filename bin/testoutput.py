@@ -73,11 +73,18 @@ Reserveringen: 3 (2 klaar om af te halen)
 • voorbeeld-project#12 (nieuw van testgebruiker1): Crash bij lege configuratie
   https://github.com/example/voorbeeld-project/issues/12
 
+📈 Cijfers
+• GitHub: 24 sterren (+2), 3 forks, 5 volgers (+1), 310 release-downloads (+7)
+• Views gisteren: 41 (12 uniek): voorbeeld-project 30, ander-project 11
+• Clones gisteren: 6 (4 uniek): voorbeeld-project 6
+• Nexus Mods: 1520 downloads (+18), 64 endorsements (+1), 3 mods
+• Voorbeeld Mod: +15 downloads, +1 endorsements
+
 🖥️ Proxmox
 • App-updates (community-scripts), laatst gelogd 11u 40m geleden: 21 van 22 OK
 •   ! App-update CT 199 testbak: FAILED exit code 1
 
-(Is er 's avonds niets veranderd, dan staat er alleen: Niets nieuws sinds vanochtend.)
+(Is er 's avonds niets veranderd en staan er geen cijfers ingesteld, dan staat er alleen: Niets nieuws sinds vanochtend.)
 
 ━━━ Meldingen (alleen bij verandering) ━━━
 ⚠️ Schijf / is 91% vol

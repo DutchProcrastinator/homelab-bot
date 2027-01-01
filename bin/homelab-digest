@@ -2,6 +2,7 @@
 """Digest. Scheduled: `homelab-digest morning` (07:15: agenda, weather, changes) and `homelab-digest evening` (20:00: only important
 changes, a short "niets nieuws" line when nothing changed). Changes = Proxmox guests down/updater failures, library reservations/loans, new/upgraded movies and episodes (Radarr/Sonarr).
 Evening also shows GitHub activity (followers, stars, forks, issues, pull requests) since the previous evening digest.
+Evening also shows daily GitHub and Nexus Mods totals (stats.py; kept per day in stats.jsonl).
 Morning also shows Steam wallet income (card sales, ASF wallet ledger) since the previous morning digest.
 The manual /digest (--print) shows everything: glucose, usage, Proxmox traffic, ...
 
@@ -57,6 +58,15 @@ def github_section(old):
     try: return gh.changes(old)
     except Exception as e:
         print(f"github failed: {e!r}", file=sys.stderr)
+        return [], old
+
+
+def stats_section(old):
+    """Daily GitHub and Nexus Mods totals with the difference since the snapshot `old`. -> (lines, new snapshot)."""
+    import stats
+    try: return stats.changes(old)
+    except Exception as e:
+        print(f"stats failed: {e!r}", file=sys.stderr)
         return [], old
 
 
@@ -243,6 +253,8 @@ def build(print_all):
     if wx: out += ["🌦️ Weer morgen"] + wx + [""]
     ghl = github_section(None)[0]
     if ghl: out += ["🐙 GitHub (24u)"] + ["• " + l for l in ghl] + [""]
+    st = stats_section(state.get("stats"))[0]
+    if st: out += ["📈 Cijfers"] + ["• " + l for l in st] + [""]
     px = svc("proxmox")
     down = [l for l in px if l.startswith(("Gestopt", "Proxmox API"))]
     out += ["🖥️ Proxmox", px[0] if px else "geen data"] + down
@@ -292,6 +304,10 @@ def build_auto(mode):
     if not morning:
         ghl, gh_state = github_section(gh_state)
         if ghl: out += ["🐙 GitHub"] + ["• " + l for l in ghl] + [""]
+    stats_state = state.get("stats")
+    if not morning:  # once a day, also without changes
+        st, stats_state = stats_section(stats_state)
+        if st: out += ["📈 Cijfers"] + ["• " + l for l in st] + [""]
     wallet_ts = state.get("wallet")
     if morning:  # once a day: income since the previous morning digest
         now_local = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
@@ -310,13 +326,20 @@ def build_auto(mode):
         new_seen += [k for k, _ in items]
         fresh = [t for k, t in items if k not in seen]
         if fresh: out += [title] + ["• " + t for t in fresh] + [""]
-    return "\n".join(out).strip(), {**state, "bib": bib_sig, "seen": new_seen, "media": now_iso, "wallet": wallet_ts, "github": gh_state}
+    return "\n".join(out).strip(), {**state, "bib": bib_sig, "seen": new_seen, "media": now_iso, "wallet": wallet_ts, "github": gh_state, "stats": stats_state}
 
 
 def send(text):
     api = os.environ.get("TG_API", "https://api.telegram.org") + f"/bot{os.environ['BOT_TOKEN']}/sendMessage"
     data = urllib.parse.urlencode({"chat_id": os.environ["CHAT_ID"], "text": text}).encode()
     urllib.request.urlopen(urllib.request.Request(api, data), timeout=30).read()
+
+
+def keep_history(snapshot):
+    """One line per day, so the numbers can be compared over longer periods later."""
+    if not snapshot or snapshot.get("date") != datetime.date.today().isoformat(): return
+    with open(os.environ.get("STATS_HISTORY", os.path.join(os.path.dirname(STATE), "stats.jsonl")), "a") as f:
+        f.write(json.dumps(snapshot) + "\n")
 
 
 def main():
@@ -332,6 +355,7 @@ def main():
     if text: send(head + "\n\n" + text)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     json.dump(new, open(STATE, "w"))
+    if mode == "evening": keep_history(new.get("stats"))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,9 @@
 # HANDOFF.md
 
+## Daily numbers (2027-01-01)
+- `bin/stats.py` deployed; tested on the LXC with real APIs (Nexus with a sample member ID).
+- Waiting on the user, both in `/etc/homelab-bot/bot.env`: `NEXUS_USER=<member name or ID>`, and a `GITHUB_TOKEN` with Administration: read (current one gets 403 on traffic). No restart needed for the digest; `systemctl restart homelab-bot` for `/stats`.
+
 ## Completed (2026-12-31)
 - `/testoutput`: made-up example of both digests and the alerts. Files: `bin/testoutput.py` (new), `bin/homelab-bot`, `README.md`, `AGENTS.md`, `TASKS.md`.
 - Deployed by copying the two changed `bin/` files and restarting `homelab-bot` (active). Not yet tried in Telegram.
