@@ -3,6 +3,7 @@
 ## Daily numbers (2027-01-01)
 - `bin/stats.py` deployed: GitHub, Nexus Mods, Bluesky. All settings are in `bot.env` and verified with `services/stats.sh`. Not yet seen in a real evening digest.
 - `BLUESKY_PASS` in `bot.env` is unused.
+- `/stats` reads GitHub from `github-stats.json` (filled by the 20:00 digest). The LXC's DNS server (192.168.0.1) drops lookups now and then; `gh.get` retries.
 
 ## Completed (2026-12-31)
 - `/testoutput`: made-up example of both digests and the alerts. Files: `bin/testoutput.py` (new), `bin/homelab-bot`, `README.md`, `AGENTS.md`, `TASKS.md`.
