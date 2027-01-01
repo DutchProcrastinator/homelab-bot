@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Daily totals: GitHub (stars, forks, followers, release downloads, views, clones) and Nexus Mods (downloads, endorsements).
+"""Daily totals: GitHub (stars, forks, followers, release downloads, views, clones), Nexus Mods (downloads,
+endorsements) and Bluesky (followers, likes, reposts, replies).
 
-Env: GITHUB_USER, GITHUB_TOKEN, NEXUS_USER (Nexus Mods member name or numeric ID). A source without a user is left out.
+Env: GITHUB_USER, GITHUB_TOKEN, NEXUS_USER (Nexus Mods member name or numeric ID),
+BLUESKY_USER (handle or DID). A source without a user is left out.
 Release downloads and traffic need GITHUB_TOKEN; traffic also needs the token permission "Administration: read".
-Nexus Mods numbers come from the public GraphQL API, which needs no key.
+Nexus Mods numbers come from the public GraphQL API, which needs no key; Bluesky numbers
+from its public API, which needs no password.
 Run directly it prints the current totals (/stats). The digest uses changes().
 """
-import datetime, json, os, sys, urllib.error, urllib.request
+import datetime, json, os, sys, urllib.error, urllib.parse, urllib.request
 
 import gh
 
 NEXUS_API = os.environ.get("NEXUS_API", "https://api.nexusmods.com/v2/graphql")
+BLUESKY_API = os.environ.get("BLUESKY_API", "https://public.api.bsky.app/xrpc/")
+BLUESKY_PAGES = 30  # of 100 posts, newest first
 NEXUS_PAGE = 50
 MODS_QUERY = """query($filter: ModsFilter, $offset: Int) {
   mods(filter: $filter, count: %d, offset: $offset) { totalCount nodes { uid name downloads endorsements } }
@@ -42,6 +47,34 @@ def nexus(user):
             return {"mods": mods}
 
 
+def bluesky_get(method, **params):
+    url = BLUESKY_API + method + "?" + urllib.parse.urlencode(params)
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "homelab-bot"}), timeout=20) as r:
+        return json.load(r)
+
+
+def bluesky(user):
+    """Followers and post count, plus likes, reposts (with quotes) and replies on the user's own posts."""
+    user = user.strip().lstrip("@")
+    if "." not in user and not user.startswith("did:"): user += ".bsky.social"
+    profile = bluesky_get("app.bsky.actor.getProfile", actor=user)
+    items, cursor = {}, None
+    for _ in range(BLUESKY_PAGES):
+        page = bluesky_get("app.bsky.feed.getAuthorFeed", actor=profile["did"], limit=100, filter="posts_with_replies",
+                           **({"cursor": cursor} if cursor else {}))
+        for row in page["feed"]:
+            post = row["post"]
+            if post["author"]["did"] != profile["did"]: continue  # a repost of someone else
+            items[post["uri"]] = {"text": " ".join(post["record"].get("text", "").split())[:40],
+                                  "likes": post.get("likeCount", 0),
+                                  "reposts": post.get("repostCount", 0) + post.get("quoteCount", 0),
+                                  "replies": post.get("replyCount", 0)}
+        cursor = page.get("cursor")
+        if not cursor: break
+    totals = {k: sum(p[k] for p in items.values()) for k in ("likes", "reposts", "replies")}
+    return {"followers": profile.get("followersCount", 0), "posts": profile.get("postsCount", 0), **totals, "items": items}
+
+
 def github(user):
     repos = gh.pages(f"/users/{user}/repos", type="owner")
     out = {"stars": sum(r["stargazers_count"] for r in repos), "forks": sum(r["forks_count"] for r in repos),
@@ -69,7 +102,8 @@ def collect(old):
     """New snapshot. A source that fails keeps its old numbers, so the next difference still covers the gap.
     -> (snapshot, names of the sources read now)."""
     new, fresh = dict(old or {}), []
-    for key, env, read in (("github", "GITHUB_USER", github), ("nexus", "NEXUS_USER", nexus)):
+    for key, env, read in (("github", "GITHUB_USER", github), ("nexus", "NEXUS_USER", nexus),
+                           ("bluesky", "BLUESKY_USER", bluesky)):
         user = os.environ.get(env)
         if not user: continue
         try:
@@ -121,10 +155,24 @@ def nexus_lines(old, new):
     return out + [line for _, _, line in sorted(changed)[:8]]
 
 
+def bluesky_lines(old, new):
+    old = old or {}
+    parts = [f"{new[k]} {label}{delta(new[k], old.get(k))}" for k, label in
+             (("followers", "volgers"), ("likes", "likes"), ("reposts", "reposts"), ("replies", "reacties"), ("posts", "posts"))]
+    changed = []
+    for uri, p in new["items"].items():
+        # a post that was not there last time is compared with zero, but not on the first run
+        prev = old.get("items", {}).get(uri) or ({"likes": 0, "reposts": 0, "replies": 0} if old else p)
+        diffs = [(p[k] - prev[k], label) for k, label in (("likes", "likes"), ("reposts", "reposts"), ("replies", "reacties"))]
+        what = ", ".join(f"{d:+d} {label}" for d, label in diffs if d)
+        if what: changed.append((-sum(d for d, _ in diffs), uri, f"\"{p['text'] or 'post zonder tekst'}\": {what}"))
+    return ["Bluesky: " + ", ".join(parts)] + [line for _, _, line in sorted(changed)[:5]]
+
+
 def lines(old, new, fresh):
     """Text for the sources read now, compared with the snapshot `old`."""
     old, out = old or {}, []
-    for key, make in (("github", github_lines), ("nexus", nexus_lines)):
+    for key, make in (("github", github_lines), ("nexus", nexus_lines), ("bluesky", bluesky_lines)):
         if key in fresh: out += make(old.get(key), new[key])
     return out
 
@@ -137,4 +185,4 @@ def changes(old):
 
 if __name__ == "__main__":
     out = changes(None)[0]
-    print("\n".join(out or ["Geen cijfers: zet GITHUB_USER of NEXUS_USER in bot.env, of de API is niet bereikbaar."]))
+    print("\n".join(out or ["Geen cijfers: zet GITHUB_USER, NEXUS_USER of BLUESKY_USER in bot.env, of de API is niet bereikbaar."]))

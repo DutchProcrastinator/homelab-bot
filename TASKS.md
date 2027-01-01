@@ -20,7 +20,7 @@ Verify the deployed features in Telegram and reduce digest noise.
 - None.
 
 ## Recently Completed
-- [2027-01-01] Daily numbers: `/stats` and a 📈 Cijfers section in the evening digest (GitHub totals, release downloads, views/clones; Nexus Mods downloads/endorsements). Needs `NEXUS_USER` and a token with Administration: read in `bot.env`.
+- [2027-01-01] Daily numbers: `/stats` and a 📈 Cijfers section in the evening digest (GitHub totals, release downloads, views/clones; Nexus Mods downloads/endorsements; Bluesky followers, likes, reposts, replies).
 - [2026-12-31] `/testoutput`: made-up example of the morning/evening digest and alerts (`bin/testoutput.py`).
 - [2026-12-29] GitHub activity: `/github` and a section in the evening digest (followers, stars, forks, issues, PRs, comments/reviews by others).
 - [2026-12-24] Unreadable updater logs fixed on the host: both cron lines now write through `| cat >>` plus `chmod 644` (see DECISIONS.md; backup `/root/crontab.bak-2026-12-24`).

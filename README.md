@@ -43,6 +43,7 @@ The evening digest has a 📈 Cijfers section with totals and the difference sin
 
 - GitHub: stars, forks, followers, release downloads, and yesterday's views and clones per repository (UTC day). Downloads and traffic need `GITHUB_TOKEN`; views and clones also need the token permission "Administration: read" on your repositories. Clones include automated ones (CI, mirrors).
 - Nexus Mods: downloads and endorsements, in total and per changed mod. Set `NEXUS_USER` (member name or numeric ID) in `bot.env`; no API key needed.
+- Bluesky: followers, posts, and likes, reposts (with quotes) and replies on your own posts (newest 3000), plus the posts that changed. Set `BLUESKY_USER` (handle) in `bot.env`; no password needed.
 
 ## Sonarr / Radarr
 `/sonarr` and `/radarr` show library size, upcoming releases, the download queue, recent imports and health warnings (`bin/arr.py`, API v3). Set `SONARR_URL`/`SONARR_KEY` and `RADARR_URL`/`RADARR_KEY` in `bot.env` (key: Settings → General → Security). The digest has a 🎬 Media section with new and upgraded movies/episodes since the previous digest.

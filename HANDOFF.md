@@ -1,8 +1,8 @@
 # HANDOFF.md
 
 ## Daily numbers (2027-01-01)
-- `bin/stats.py` deployed; tested on the LXC with real APIs (Nexus with a sample member ID).
-- Waiting on the user, both in `/etc/homelab-bot/bot.env`: `NEXUS_USER=<member name or ID>`, and a `GITHUB_TOKEN` with Administration: read (current one gets 403 on traffic). No restart needed for the digest; `systemctl restart homelab-bot` for `/stats`.
+- `bin/stats.py` deployed: GitHub, Nexus Mods, Bluesky. All settings are in `bot.env` and verified with `services/stats.sh`. Not yet seen in a real evening digest.
+- `BLUESKY_PASS` in `bot.env` is unused.
 
 ## Completed (2026-12-31)
 - `/testoutput`: made-up example of both digests and the alerts. Files: `bin/testoutput.py` (new), `bin/homelab-bot`, `README.md`, `AGENTS.md`, `TASKS.md`.

@@ -2,7 +2,7 @@
 """Digest. Scheduled: `homelab-digest morning` (07:15: agenda, weather, changes) and `homelab-digest evening` (20:00: only important
 changes, a short "niets nieuws" line when nothing changed). Changes = Proxmox guests down/updater failures, library reservations/loans, new/upgraded movies and episodes (Radarr/Sonarr).
 Evening also shows GitHub activity (followers, stars, forks, issues, pull requests) since the previous evening digest.
-Evening also shows daily GitHub and Nexus Mods totals (stats.py; kept per day in stats.jsonl).
+Evening also shows daily GitHub, Nexus Mods and Bluesky totals (stats.py; kept per day in stats.jsonl).
 Morning also shows Steam wallet income (card sales, ASF wallet ledger) since the previous morning digest.
 The manual /digest (--print) shows everything: glucose, usage, Proxmox traffic, ...
 
@@ -62,7 +62,7 @@ def github_section(old):
 
 
 def stats_section(old):
-    """Daily GitHub and Nexus Mods totals with the difference since the snapshot `old`. -> (lines, new snapshot)."""
+    """Daily GitHub, Nexus Mods and Bluesky totals with the difference since the snapshot `old`. -> (lines, new snapshot)."""
     import stats
     try: return stats.changes(old)
     except Exception as e:
@@ -339,7 +339,9 @@ def keep_history(snapshot):
     """One line per day, so the numbers can be compared over longer periods later."""
     if not snapshot or snapshot.get("date") != datetime.date.today().isoformat(): return
     with open(os.environ.get("STATS_HISTORY", os.path.join(os.path.dirname(STATE), "stats.jsonl")), "a") as f:
-        f.write(json.dumps(snapshot) + "\n")
+        # without the per-post numbers, which would make every line large
+        bsky = {k: v for k, v in snapshot.get("bluesky", {}).items() if k != "items"}
+        f.write(json.dumps({**snapshot, "bluesky": bsky} if bsky else snapshot) + "\n")
 
 
 def main():

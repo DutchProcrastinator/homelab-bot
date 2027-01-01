@@ -79,6 +79,8 @@ Reserveringen: 3 (2 klaar om af te halen)
 • Clones gisteren: 6 (4 uniek): voorbeeld-project 6
 • Nexus Mods: 1520 downloads (+18), 64 endorsements (+1), 3 mods
 • Voorbeeld Mod: +15 downloads, +1 endorsements
+• Bluesky: 132 volgers (+3), 540 likes (+12), 48 reposts (+2), 31 reacties, 210 posts (+1)
+• "Nieuwe versie van mijn voorbeeldmod": +9 likes, +2 reposts
 
 🖥️ Proxmox
 • App-updates (community-scripts), laatst gelogd 11u 40m geleden: 21 van 22 OK
