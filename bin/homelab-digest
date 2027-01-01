@@ -61,10 +61,10 @@ def github_section(old):
         return [], old
 
 
-def stats_section(old):
+def stats_section(old, live=True):
     """Daily GitHub, Nexus Mods and Bluesky totals with the difference since the snapshot `old`. -> (lines, new snapshot)."""
     import stats
-    try: return stats.changes(old)
+    try: return stats.changes(old, live)
     except Exception as e:
         print(f"stats failed: {e!r}", file=sys.stderr)
         return [], old
@@ -253,7 +253,7 @@ def build(print_all):
     if wx: out += ["🌦️ Weer morgen"] + wx + [""]
     ghl = github_section(None)[0]
     if ghl: out += ["🐙 GitHub (24u)"] + ["• " + l for l in ghl] + [""]
-    st = stats_section(state.get("stats"))[0]
+    st = stats_section(state.get("stats"), live=False)[0]
     if st: out += ["📈 Cijfers"] + ["• " + l for l in st] + [""]
     px = svc("proxmox")
     down = [l for l in px if l.startswith(("Gestopt", "Proxmox API"))]

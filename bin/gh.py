@@ -5,7 +5,7 @@ Env: GITHUB_USER, optional GITHUB_TOKEN. Public data needs no token, but without
 per IP address (a report takes about 5 to 30, depending on activity); with a fine-grained read-only token it is 5000.
 Run directly it prints totals and the last 7 days of issue/PR activity (/github). The evening digest uses changes().
 """
-import datetime, json, os, sys, urllib.error, urllib.parse, urllib.request
+import datetime, json, os, socket, sys, time, urllib.error, urllib.parse, urllib.request
 
 API = os.environ.get("GITHUB_API", "https://api.github.com")
 MAX_ITEMS = 15  # issues/PRs per report, each may cost one or two extra requests
@@ -16,8 +16,15 @@ def get(path, **params):
     if params: url += "?" + urllib.parse.urlencode(params)
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "homelab-bot"}
     if os.environ.get("GITHUB_TOKEN") and url.startswith(API + "/"): headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
-        return json.load(r)
+    for attempt in range(1, 5):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+                return json.load(r)
+        except urllib.error.HTTPError:
+            raise
+        except urllib.error.URLError as e:  # the home DNS server drops a lookup now and then
+            if not isinstance(e.reason, socket.gaierror) or attempt == 4: raise
+            time.sleep(attempt)
 
 
 def pages(path, **params):

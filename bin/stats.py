@@ -7,7 +7,8 @@ BLUESKY_USER (handle or DID). A source without a user is left out.
 Release downloads and traffic need GITHUB_TOKEN; traffic also needs the token permission "Administration: read".
 Nexus Mods numbers come from the public GraphQL API, which needs no key; Bluesky numbers
 from its public API, which needs no password.
-Run directly it prints the current totals (/stats). The digest uses changes().
+GitHub takes about a minute, so only the scheduled evening digest reads it; it caches the result in STATS_CACHE.
+Run directly it prints the totals (/stats): GitHub from that cache, the rest live. The digest uses changes().
 """
 import datetime, json, os, sys, urllib.error, urllib.parse, urllib.request
 
@@ -16,6 +17,7 @@ import gh
 NEXUS_API = os.environ.get("NEXUS_API", "https://api.nexusmods.com/v2/graphql")
 BLUESKY_API = os.environ.get("BLUESKY_API", "https://public.api.bsky.app/xrpc/")
 BLUESKY_PAGES = 30  # of 100 posts, newest first
+CACHE = os.environ.get("STATS_CACHE", "/var/lib/homelab-bot/github-stats.json")
 NEXUS_PAGE = 50
 MODS_QUERY = """query($filter: ModsFilter, $offset: Int) {
   mods(filter: $filter, count: %d, offset: $offset) { totalCount nodes { uid name downloads endorsements } }
@@ -98,7 +100,20 @@ def github(user):
     return {**out, "traffic": traffic}
 
 
-def collect(old):
+def save_cache(numbers):
+    try:
+        with open(CACHE, "w") as f:
+            json.dump({**numbers, "at": datetime.datetime.now().isoformat(timespec="minutes")}, f)
+    except OSError as e:
+        print(f"stats: cache not written: {e}", file=sys.stderr)
+
+
+def load_cache():
+    with open(CACHE) as f:
+        return json.load(f)
+
+
+def collect(old, live=True):
     """New snapshot. A source that fails keeps its old numbers, so the next difference still covers the gap.
     -> (snapshot, names of the sources read now)."""
     new, fresh = dict(old or {}), []
@@ -107,7 +122,11 @@ def collect(old):
         user = os.environ.get(env)
         if not user: continue
         try:
-            new[key] = read(user)
+            if key == "github" and not live:
+                new[key] = load_cache()
+            else:
+                new[key] = read(user)
+                if key == "github": save_cache(new[key])
             fresh.append(key)
         except (OSError, ValueError, KeyError, TypeError) as e:
             print(f"stats: {key} failed: {e!r}", file=sys.stderr)
@@ -177,12 +196,22 @@ def lines(old, new, fresh):
     return out
 
 
-def changes(old):
+def cache_note(github):
+    """Says how old the cached GitHub numbers are."""
+    if not os.environ.get("GITHUB_USER"): return []
+    if not github: return ["GitHub: nog geen cijfers, die worden om 20:00 opgehaald"]
+    at = datetime.datetime.fromisoformat(github["at"])
+    return [f"(GitHub van {at:%d-%m %H:%M}, om 20:00 weer opgehaald)"]
+
+
+def changes(old, live=True):
     """-> (lines, new snapshot), compared with the snapshot returned last time (or None)."""
-    new, fresh = collect(old)
-    return lines(old, new, fresh), new
+    new, fresh = collect(old, live)
+    out = lines(old, new, fresh)
+    if not live: out += cache_note(new.get("github") if "github" in fresh else None)
+    return out, new
 
 
 if __name__ == "__main__":
-    out = changes(None)[0]
+    out = changes(None, live=False)[0]
     print("\n".join(out or ["Geen cijfers: zet GITHUB_USER, NEXUS_USER of BLUESKY_USER in bot.env, of de API is niet bereikbaar."]))

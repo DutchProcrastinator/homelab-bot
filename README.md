@@ -39,7 +39,7 @@ License: GPL-3.0-or-later.
 `/github` shows followers, stars, forks, open issues and pull requests, and the last 7 days of activity (`bin/gh.py`). The evening digest has a 🐙 GitHub section with what changed since the previous evening: followers gained or lost, stars, forks, new or closed issues and pull requests, and comments and reviews by others, also on items you filed elsewhere. Set `GITHUB_USER` in `bot.env`. It reads public data only. Without a token GitHub allows 60 requests per hour per IP address, which a few `/github` calls use up, so set `GITHUB_TOKEN` (fine-grained read-only token; 5000 per hour; see Daily numbers for the permission).
 
 ## Daily numbers
-The evening digest has a 📈 Cijfers section with totals and the difference since the previous evening, also when nothing changed (`bin/stats.py`); `/stats` shows the current totals, and `stats.jsonl` next to the digest state keeps one line per day.
+The evening digest has a 📈 Cijfers section with totals and the difference since the previous evening, also when nothing changed (`bin/stats.py`); `/stats` shows the current totals (GitHub as fetched by the last evening digest, since that takes about a minute; the reply says when), and `stats.jsonl` next to the digest state keeps one line per day.
 
 - GitHub: stars, forks, followers, release downloads, and yesterday's views and clones per repository (UTC day). Downloads and traffic need `GITHUB_TOKEN`; views and clones also need the token permission "Administration: read" on your repositories. Clones include automated ones (CI, mirrors).
 - Nexus Mods: downloads and endorsements, in total and per changed mod. Set `NEXUS_USER` (member name or numeric ID) in `bot.env`; no API key needed.
