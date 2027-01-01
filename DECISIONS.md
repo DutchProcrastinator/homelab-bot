@@ -41,3 +41,4 @@
 - [2026-12-24] Host updater cron lines write their logs via `2>&1 | cat >> log; chmod 644 log`, never `>> log` directly: `pct exec` into a privileged container sets the file on its stdout to 0600 (tested on all running containers), which the unprivileged LXC 111 cannot read (user's explicit permission).
 - 2026-12-29: Samsung Health sleep = sessions starting 19:00-09:00 (plus continuations within 1h); daytime sessions are listed as naps and never added. The heart rate sensor is one sample that can be hours old, so it shows its measure time in `/gezondheid` and is left out of the morning digest.
 - [2027-01-01] No Reddit stats (user's decision): unauthenticated requests from the LXC get 403, new API access needs Reddit's approval, and views/insights are not in reach. The private inbox feed (new replies only) was not tried.
+- [2027-01-01] DNS stays on the router (192.168.0.1): its lookup drops (about 1% or less) do not justify a change (user decision).
