@@ -6,8 +6,10 @@ per IP address (a report takes about 5 to 30, depending on activity); with a fin
 Run directly it prints totals and the last 7 days of issue/PR activity (/github). The evening digest uses changes(), bin/homelab-github uses events().
 """
 import datetime, json, os, socket, sys, time, urllib.error, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
 
 API = os.environ.get("GITHUB_API", "https://api.github.com")
+WEB = os.environ.get("GITHUB_WEB", "https://github.com")
 MAX_ITEMS = 15  # issues/PRs per report, each may cost one or two extra requests
 
 
@@ -34,6 +36,22 @@ def pages(path, **params):
         out += rows
         if len(rows) < 100: break
     return out
+
+
+def starred(user):
+    """Full names of all repositories the user starred."""
+    return [r["full_name"] for r in pages(f"/users/{user}/starred")]
+
+
+def releases(repo):
+    """(id, title, link) per entry of the repository's release feed (releases and bare tags), newest first.
+    The feed needs no token and does not count against the API limit."""
+    atom = "{http://www.w3.org/2005/Atom}"
+    req = urllib.request.Request(f"{WEB}/{repo}/releases.atom", headers={"User-Agent": "homelab-bot"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        root = ET.fromstring(r.read())
+    return [(e.findtext(atom + "id"), " ".join((e.findtext(atom + "title") or "").split()),
+             e.find(atom + "link").get("href")) for e in root.findall(atom + "entry")]
 
 
 def iso(t):

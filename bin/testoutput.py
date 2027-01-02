@@ -94,4 +94,7 @@ Reserveringen: 3 (2 klaar om af te halen)
 ⚠️ App-update CT 199 testbak: FAILED exit code 1
 
 ✅ Opgelost: Schijf / is 91% vol
-✅ Opgelost: Service librelinkup-monitor is failed"""
+✅ Opgelost: Service librelinkup-monitor is failed
+
+🚀 Nieuwe release van example/voorbeeld-bibliotheek: v2.1.0
+https://github.com/example/voorbeeld-bibliotheek/releases/tag/v2.1.0"""

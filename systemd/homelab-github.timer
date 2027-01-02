@@ -1,5 +1,5 @@
 [Unit]
-Description=Check GitHub for new issues and pull requests every 5 minutes
+Description=Check GitHub for new issues, pull requests and releases every 5 minutes
 
 [Timer]
 OnBootSec=3min

@@ -44,3 +44,4 @@
 - [2027-01-01] Steam Family messages sign in by QR code with the user's own account (user chose this over the ASFEnhance `ACCESSTOKEN` command, which needs a third-party plugin with developer features in ASF).
 - [2027-01-02] Steam Family messages disabled: Steam treated the script's login as an account takeover and restricted the account.
 [2027-01-01] DNS stays on the router (192.168.0.1): its lookup drops (about 1% or less) do not justify a change (user decision).
+- [2027-01-02] Release messages follow stars, not watches (user's choice): public star list and `releases.atom`, so no classic notifications token is needed.
