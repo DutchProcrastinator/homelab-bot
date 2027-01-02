@@ -73,6 +73,10 @@ Reserveringen: 3 (2 klaar om af te halen)
 • voorbeeld-project#12 (nieuw van testgebruiker1): Crash bij lege configuratie
   https://github.com/example/voorbeeld-project/issues/12
 
+🚀 Releases
+• example/voorbeeld-bibliotheek: v2.1.0
+  https://github.com/example/voorbeeld-bibliotheek/releases/tag/v2.1.0
+
 📈 Cijfers
 • GitHub: 24 sterren (+2), 3 forks, 5 volgers (+1), 310 release-downloads (+7)
 • Views gisteren: 41 (12 uniek): voorbeeld-project 30, ander-project 11

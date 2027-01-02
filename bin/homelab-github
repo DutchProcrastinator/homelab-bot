@@ -46,6 +46,7 @@ def save(state, path=STATE):
 def release_messages(user):
     """One message per starred repository with releases not seen before."""
     state = load(RELEASE_STATE) or {"at": 0, "seen": {}}
+    log = state.get("log", [])  # [found at (UTC), repository, title, link], for the evening digest
     if time.time() - state["at"] < RELEASE_EVERY: return
     repos = gh.starred(user)
     seen = {r: state["seen"][r] for r in repos if r in state["seen"]}  # unstarred ones drop off
@@ -58,13 +59,14 @@ def release_messages(user):
         known = seen.get(repo)
         new = [] if known is None else [e for e in entries if e[0] not in known]
         if new:
-            _, title, link = new[0]
+            _, title, link, _ = new[0]
             more = f" (+{len(new) - 1} eerder)" if len(new) > 1 else ""
+            log = (log + [[gh.iso(datetime.datetime.now(datetime.timezone.utc)), repo, title[:100] + more, link]])[-100:]
             send(f"🚀 Nieuwe release van {repo}: {title[:100]}{more}\n{link}")
         ids = [e[0] for e in entries]
         seen[repo] = (ids + [i for i in known or [] if i not in ids])[:40]
-        if new: save({"at": state["at"], "seen": {**state["seen"], **seen}}, RELEASE_STATE)  # do not resend after a later failure
-    save({"at": time.time(), "seen": seen}, RELEASE_STATE)
+        if new: save({"at": state["at"], "seen": {**state["seen"], **seen}, "log": log}, RELEASE_STATE)  # do not resend after a later failure
+    save({"at": time.time(), "seen": seen, "log": log}, RELEASE_STATE)
     if failed: print(f"release feed failed for {len(failed)} of {len(repos)}: " + "; ".join(failed[:5]), file=sys.stderr)
 
 

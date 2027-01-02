@@ -2,6 +2,7 @@
 
 ## Starred release messages (2027-01-02)
 - `bin/homelab-github` also sends new releases of starred repos (hourly). Tested from the PC with a dry run. No real release message seen yet.
+- `/starred`, `/releases` and the evening 🚀 Releases section added; the section only lists releases found from now on.
 
 ## App update CT 109 (2027-01-02)
 - The 08:00 run failed for CT 109 on one DNS lookup of GitHub. Rerun by hand on the host with `var_container=109` (same settings as the root cron line): OK.

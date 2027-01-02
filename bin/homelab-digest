@@ -2,6 +2,7 @@
 """Digest. Scheduled: `homelab-digest morning` (07:15: agenda, weather, changes) and `homelab-digest evening` (20:00: only important
 changes, a short "niets nieuws" line when nothing changed). Changes = Proxmox guests down/updater failures, library reservations/loans, new/upgraded movies and episodes (Radarr/Sonarr).
 Evening also shows GitHub activity (followers, stars, forks, issues, pull requests) since the previous evening digest.
+Evening also shows new releases of starred repositories (found by homelab-github) since the previous evening digest.
 Evening also shows daily GitHub, Nexus Mods and Bluesky totals (stats.py; kept per day in stats.jsonl).
 Morning also shows Steam wallet income (card sales, ASF wallet ledger) since the previous morning digest.
 The manual /digest (--print) shows everything: glucose, usage, Proxmox traffic, ...
@@ -59,6 +60,14 @@ def github_section(old):
     except Exception as e:
         print(f"github failed: {e!r}", file=sys.stderr)
         return [], old
+
+
+def releases_section(since):
+    """Releases of starred repositories found by homelab-github since `since` (ISO UTC), from its state file."""
+    path = os.environ.get("GITHUB_RELEASE_STATE", os.path.join(os.path.dirname(STATE), "github-releases.json"))
+    try: log = json.load(open(path)).get("log", [])
+    except (OSError, ValueError): return []
+    return [f"{repo}: {title}\n  {link}" for at, repo, title, link in log if at > since]
 
 
 def stats_section(old, live=True):
@@ -253,6 +262,8 @@ def build(print_all):
     if wx: out += ["🌦️ Weer morgen"] + wx + [""]
     ghl = github_section(None)[0]
     if ghl: out += ["🐙 GitHub (24u)"] + ["• " + l for l in ghl] + [""]
+    rel = releases_section((datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    if rel: out += ["🚀 Releases (24u)"] + ["• " + l for l in rel] + [""]
     st = stats_section(state.get("stats"), live=False)[0]
     if st: out += ["📈 Cijfers"] + ["• " + l for l in st] + [""]
     px = svc("proxmox")
@@ -304,6 +315,11 @@ def build_auto(mode):
     if not morning:
         ghl, gh_state = github_section(gh_state)
         if ghl: out += ["🐙 GitHub"] + ["• " + l for l in ghl] + [""]
+    rel_since = state.get("releases")
+    if not morning:
+        rel = releases_section(rel_since or (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        if rel: out += ["🚀 Releases"] + ["• " + l for l in rel] + [""]
+        rel_since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     stats_state = state.get("stats")
     if not morning:  # once a day, also without changes
         st, stats_state = stats_section(stats_state)
@@ -326,7 +342,7 @@ def build_auto(mode):
         new_seen += [k for k, _ in items]
         fresh = [t for k, t in items if k not in seen]
         if fresh: out += [title] + ["• " + t for t in fresh] + [""]
-    return "\n".join(out).strip(), {**state, "bib": bib_sig, "seen": new_seen, "media": now_iso, "wallet": wallet_ts, "github": gh_state, "stats": stats_state}
+    return "\n".join(out).strip(), {**state, "bib": bib_sig, "seen": new_seen, "media": now_iso, "wallet": wallet_ts, "github": gh_state, "releases": rel_since, "stats": stats_state}
 
 
 def send(text):

@@ -44,14 +44,15 @@ def starred(user):
 
 
 def releases(repo):
-    """(id, title, link) per entry of the repository's release feed (releases and bare tags), newest first.
+    """(id, title, link, date) per entry of the repository's release feed (releases and bare tags), newest first.
     The feed needs no token and does not count against the API limit."""
     atom = "{http://www.w3.org/2005/Atom}"
     req = urllib.request.Request(f"{WEB}/{repo}/releases.atom", headers={"User-Agent": "homelab-bot"})
     with urllib.request.urlopen(req, timeout=20) as r:
         root = ET.fromstring(r.read())
     return [(e.findtext(atom + "id"), " ".join((e.findtext(atom + "title") or "").split()),
-             e.find(atom + "link").get("href")) for e in root.findall(atom + "entry")]
+             e.find(atom + "link").get("href"),
+             (e.findtext(atom + "updated") or "")[:10]) for e in root.findall(atom + "entry")]
 
 
 def iso(t):
