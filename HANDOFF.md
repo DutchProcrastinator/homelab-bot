@@ -1,5 +1,8 @@
 # HANDOFF.md
 
+## App update CT 109 (2027-01-02)
+- The 08:00 run failed for CT 109 on one DNS lookup of GitHub. Rerun by hand on the host with `var_container=109` (same settings as the root cron line): OK.
+
 ## Steam Family disabled (2027-01-02)
 - Steam flagged our QR login (1 Jan, 21:33) as an unknown device and restricted the account. Timer disabled on the LXC and removed from `bin/deploy`. Do not re-enable or log in again.
 - The saved login token was deleted from the LXC (2027-01-02); the user recovers the account through Steam Support.
