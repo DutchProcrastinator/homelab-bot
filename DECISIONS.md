@@ -42,4 +42,5 @@
 - 2026-12-29: Samsung Health sleep = sessions starting 19:00-09:00 (plus continuations within 1h); daytime sessions are listed as naps and never added. The heart rate sensor is one sample that can be hours old, so it shows its measure time in `/gezondheid` and is left out of the morning digest.
 - [2027-01-01] No Reddit stats (user's decision): unauthenticated requests from the LXC get 403, new API access needs Reddit's approval, and views/insights are not in reach. The private inbox feed (new replies only) was not tried.
 - [2027-01-01] Steam Family messages sign in by QR code with the user's own account (user chose this over the ASFEnhance `ACCESSTOKEN` command, which needs a third-party plugin with developer features in ASF).
-- [2027-01-01] DNS stays on the router (192.168.0.1): its lookup drops (about 1% or less) do not justify a change (user decision).
+- [2027-01-02] Steam Family messages disabled: Steam treated the script's login as an account takeover and restricted the account.
+[2027-01-01] DNS stays on the router (192.168.0.1): its lookup drops (about 1% or less) do not justify a change (user decision).

@@ -1,5 +1,9 @@
 # HANDOFF.md
 
+## Steam Family disabled (2027-01-02)
+- Steam flagged our QR login (1 Jan, 21:33) as an unknown device and restricted the account. Timer disabled on the LXC and removed from `bin/deploy`. Do not re-enable or log in again.
+- `/var/lib/homelab-bot/steamfamily/login.json` is still on the LXC; the user recovers the account through Steam Support.
+
 ## Steam Family messages (2027-01-01)
 - `bin/homelab-steamfamily` + timer deployed (scp) and enabled; `qrencode` installed; `STEAM_WATCH` set in `bot.env`.
 - Logged in and verified on the real library (2027-01-01 evening run; one real test message sent). Renewal of the login itself (Steam sending a new refresh token near expiry) is untested.
